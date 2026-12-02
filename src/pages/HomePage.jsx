@@ -1,40 +1,15 @@
 import React, { useRef, useState } from 'react';
-import { categories, products } from '../data/sampleCatalog.js';
-
-const categoryDescriptions = {
-  Electronics: 'Audio and everyday tech',
-  Wearables: 'Tech you can take anywhere',
-  Gaming: 'Gear for your next session',
-  Furniture: 'A more comfortable workspace',
-};
+import { Link } from 'react-router';
+import { CategoryGrid, ProductCard } from '../components/CatalogUI.jsx';
+import { departments, formatPrice, products } from '../data/sampleCatalog.js';
 
 const offers = products.filter((product) => product.previousPrice);
 const imageRoot = `${import.meta.env.BASE_URL}images/`;
 
-export default function HomePage() {
-  const [category, setCategory] = useState('All');
-  const [bag, setBag] = useState({});
-  const [bagMessage, setBagMessage] = useState('');
+export default function HomePage({ shop }) {
+  const [category, setCategory] = useState('');
   const bagSummary = useRef(null);
-  const visibleProducts = category === 'All'
-    ? products
-    : products.filter((product) => product.category === category);
-  const bagCount = Object.values(bag).reduce((total, quantity) => total + quantity, 0);
-
-  function addToBag(product) {
-    setBag((current) => ({ ...current, [product.id]: (current[product.id] ?? 0) + 1 }));
-    setBagMessage(`${product.name} added. ${bagCount + 1} in your sample bag.`);
-  }
-
-  function removeFromBag(product) {
-    bagSummary.current.focus();
-    setBag((current) => {
-      const next = { ...current };
-      delete next[product.id];
-      return next;
-    });
-    setBagMessage(`${product.name} removed from your sample bag.`);
-  }
+  const visibleProducts = category ? products.filter((product) => product.categoryId === category) : products;
 
   return (
     <>
@@ -59,16 +34,7 @@ export default function HomePage() {
 
       <section className="home-section" id="categories" aria-labelledby="categories-title" tabIndex={-1}>
         <h2 id="categories-title">Shop by category</h2>
-        <ul className="category-grid">
-          {categories.slice(1).map((option) => (
-            <li key={option}>
-              <a className="category-tile" href="#featured" onClick={() => setCategory(option)}>
-                <strong>{option} <span aria-hidden="true">↗</span></strong>
-                <span>{categoryDescriptions[option]}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <CategoryGrid onSelect={setCategory} />
       </section>
 
       <section className="home-section" id="featured" aria-labelledby="featured-title" tabIndex={-1}>
@@ -76,37 +42,43 @@ export default function HomePage() {
           <div>
             <h2 id="featured-title">Featured products</h2>
             <p className="featured-note">Sample products and prices</p>
+            <Link className="text-link" to="/products">Browse the full catalog</Link>
           </div>
           <details className="sample-bag">
-            <summary ref={bagSummary}>Sample bag ({bagCount})</summary>
-            {bagCount > 0 ? (
-              <ul>
-                {products.filter((product) => bag[product.id]).map((product) => (
-                  <li key={product.id}>
-                    <span>{product.name} × {bag[product.id]}</span>
-                    <button type="button" onClick={() => removeFromBag(product)} aria-label={`Remove ${product.name}`}>
-                      Remove
-                    </button>
-                  </li>
-                ))}
-              </ul>
+            <summary ref={bagSummary}>Sample bag ({shop.cartCount})</summary>
+            {shop.cartCount > 0 ? (
+              <>
+                <ul>
+                  {shop.cartItems.map((product) => (
+                    <li key={product.id}>
+                      <span>{product.name} × {shop.cart[product.id]}</span>
+                      <button type="button" onClick={() => {
+                        bagSummary.current.focus();
+                        shop.setQuantity(product, 0);
+                      }} aria-label={`Remove ${product.name}`}>
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p><Link className="text-link" to="/cart">Open cart</Link></p>
+              </>
             ) : <p>Your bag is empty.</p>}
           </details>
         </div>
-        <p className="visually-hidden" role="status">{bagMessage}</p>
         <fieldset className="filters">
           <legend className="visually-hidden">Filter by category</legend>
-          {categories.map((option) => (
-            <label className="filter" key={option}>
+          {[{ id: '', name: 'All' }, ...departments].map(({ id, name }) => (
+            <label className="filter" key={id}>
               <input
                 className="visually-hidden"
                 type="radio"
                 name="category"
-                value={option}
-                checked={category === option}
-                onChange={() => setCategory(option)}
+                value={id}
+                checked={category === id}
+                onChange={() => setCategory(id)}
               />
-              <span>{option}</span>
+              <span>{name}</span>
             </label>
           ))}
         </fieldset>
@@ -115,23 +87,7 @@ export default function HomePage() {
         </p>
         <ul className="product-grid">
           {visibleProducts.map((product) => (
-            <li className="product-card" key={product.id}>
-              <img src={`${imageRoot}${product.image}`} alt="" width="640" height="640" loading="lazy" />
-              <div className="product-info">
-                <p className="product-category">{product.category}</p>
-                <h3>{product.name}</h3>
-                <p className="product-price">
-                  {product.price}
-                  {product.previousPrice && (
-                    <del><span className="visually-hidden">Previous price </span>{product.previousPrice}</del>
-                  )}
-                </p>
-                <button className="button button-secondary" type="button" onClick={() => addToBag(product)}
-                  aria-label={`Add ${product.name} to sample bag`}>
-                  Add to bag
-                </button>
-              </div>
-            </li>
+            <ProductCard key={product.id} product={product} shop={shop} />
           ))}
         </ul>
       </section>
@@ -141,9 +97,9 @@ export default function HomePage() {
         <ul className="offer-grid">
           {offers.map((product) => (
             <li key={product.id}>
-              <a href="#featured" className="offer-tile" onClick={() => setCategory(product.category)}>
+              <a href="#featured" className="offer-tile" onClick={() => setCategory(product.categoryId)}>
                 <strong>{product.name}</strong>
-                <span>Now {product.price} <span aria-hidden="true">↗</span></span>
+                <span>Now {formatPrice(product.price)} <span aria-hidden="true">↗</span></span>
               </a>
             </li>
           ))}

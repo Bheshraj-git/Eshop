@@ -1,13 +1,14 @@
 import React, { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import StorefrontLayout from './components/StorefrontLayout.jsx';
-import HomePage from './pages/HomePage.jsx';
+import { BrowserRouter } from 'react-router';
+import App from './App.jsx';
 import './styles.css';
+import './routes.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <StorefrontLayout>
-      <HomePage />
-    </StorefrontLayout>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <App />
+    </BrowserRouter>
   </StrictMode>,
 );
