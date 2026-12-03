@@ -186,7 +186,7 @@ a {
   cursor: pointer;
 }
 
-.button:hover {
+.button:hover:not([aria-disabled='true']) {
   background: var(--accent);
 }
 
@@ -196,7 +196,7 @@ a {
   background: transparent;
 }
 
-.button-secondary:hover {
+.button-secondary:hover:not([aria-disabled='true']) {
   background: #2b2246;
 }
 
@@ -298,6 +298,7 @@ a {
 }
 
 .sample-bag button {
+  min-width: var(--tap-target);
   min-height: var(--tap-target);
   padding: 0;
   border: 0;
@@ -372,7 +373,7 @@ a {
   font-size: .875rem;
 }
 
-.product-card h3 {
+.product-title {
   font-size: 1.1rem;
 }
 

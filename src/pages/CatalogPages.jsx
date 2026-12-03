@@ -12,7 +12,7 @@ const sortOptions = {
 
 function readPrice(value, fallback) {
   if (!value) return fallback;
-  if (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(value)) return NaN;
+  if (!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(value)) return NaN;
   const cents = Math.round(Number(value) * 100);
   return Number.isSafeInteger(cents) ? cents : NaN;
 }
@@ -64,16 +64,18 @@ export function CatalogPage({ shop }) {
           </select>
         </label>
         <label>Min price ($)
-          <input type="number" min="0" step="0.01" value={min} aria-invalid={invalidPrice}
+          <input inputMode="decimal" value={min} aria-invalid={invalidPrice}
+            aria-describedby={invalidPrice ? 'catalog-results' : undefined}
             onChange={(event) => updateFilter('min', event.target.value)} />
         </label>
         <label>Max price ($)
-          <input type="number" min="0" step="0.01" value={max} aria-invalid={invalidPrice}
+          <input inputMode="decimal" value={max} aria-invalid={invalidPrice}
+            aria-describedby={invalidPrice ? 'catalog-results' : undefined}
             onChange={(event) => updateFilter('max', event.target.value)} />
         </label>
         <button className="button button-secondary" type="button" onClick={() => setParams({})}>Reset filters</button>
       </form>
-      <p className="page-description" role="status">
+      <p className="page-description" role="status" id="catalog-results">
         {invalidPrice ? 'Enter a valid price range. Maximum price must be at least the minimum.'
           : `${matches.length} ${matches.length === 1 ? 'product' : 'products'} found.`}
       </p>
@@ -128,8 +130,9 @@ function ProductDetails({ product, shop }) {
           <p className="page-description">Sample catalog item</p>
           <QuantityPicker product={product} quantity={selected} onChange={setQuantity} max={available} />
           <div className="card-actions">
-            <button type="button" className="button" disabled={!available} onClick={() => shop.addToCart(product, selected)}>
-              {available ? 'Add to cart' : 'Cart limit reached'}
+            <button type="button" className="button" aria-disabled={available === 0}
+              onClick={() => { if (available > 0) shop.addToCart(product, selected); }}>
+              {available > 0 ? 'Add to cart' : 'Cart limit reached'}
             </button>
             <SaveButton product={product} shop={shop} />
           </div>

@@ -20,7 +20,7 @@ export default function StorefrontLayout({ children, shop }) {
     <div className="site-layout">
       <a className="skip-link" href="#main-content">Skip to content</a>
 
-      <header className="site-header" id="top">
+      <header className="site-header" id="top" tabIndex={-1}>
         <div className="container header-inner">
           <Link className="wordmark" to="/">Eshop<span aria-hidden="true">.</span></Link>
           <nav className="site-nav" aria-label="Main navigation">

@@ -87,7 +87,7 @@ export default function HomePage({ shop }) {
         </p>
         <ul className="product-grid">
           {visibleProducts.map((product) => (
-            <ProductCard key={product.id} product={product} shop={shop} />
+            <ProductCard key={product.id} product={product} shop={shop} titleAs="h3" />
           ))}
         </ul>
       </section>
