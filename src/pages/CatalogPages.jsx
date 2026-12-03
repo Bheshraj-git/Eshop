@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { readPrice } from '../../shared/price.js';
 import { CategoryGrid, ProductCard, ProductPrice, QuantityPicker, SaveButton } from '../components/CatalogUI.jsx';
 import { departments, products } from '../data/sampleCatalog.js';
 import { MAX_QUANTITY } from '../useShop.js';
@@ -9,13 +10,6 @@ const sortOptions = {
   'price-high': (a, b) => b.price - a.price,
   name: (a, b) => a.name.localeCompare(b.name),
 };
-
-function readPrice(value, fallback) {
-  if (!value) return fallback;
-  if (!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(value)) return NaN;
-  const cents = Math.round(Number(value) * 100);
-  return Number.isSafeInteger(cents) ? cents : NaN;
-}
 
 export function CatalogPage({ shop }) {
   const [params, setParams] = useSearchParams();

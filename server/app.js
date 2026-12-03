@@ -1,0 +1,39 @@
+import express from 'express';
+import HttpError from './httpError.js';
+import catalogRouter from './routes/catalog.js';
+
+export default function createApp(checkDatabase) {
+  const app = express();
+  app.disable('x-powered-by');
+
+  app.get('/api/health', async (_request, response) => {
+    response.set('Cache-Control', 'no-store');
+    const connected = await checkDatabase();
+
+    if (!connected) {
+      return response.status(503).json({ status: 'unavailable', database: 'unavailable' });
+    }
+
+    return response.json({ status: 'ok', database: 'connected' });
+  });
+
+  app.use('/api', catalogRouter);
+
+  app.use((_request, response) => {
+    response.status(404).json({ error: { message: 'Route not found.' } });
+  });
+
+  app.use((error, _request, response, next) => {
+    if (response.headersSent) return next(error);
+    if (error instanceof HttpError) {
+      return response.status(error.status).json({ error: { message: error.message } });
+    }
+    if (error instanceof URIError && error.status === 400) {
+      return response.status(400).json({ error: { message: 'Invalid URL.' } });
+    }
+    console.error('Unhandled API request error.');
+    return response.status(500).json({ error: { message: 'Internal server error.' } });
+  });
+
+  return app;
+}
