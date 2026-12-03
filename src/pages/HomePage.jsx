@@ -1,15 +1,16 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { CategoryGrid, ProductCard } from '../components/CatalogUI.jsx';
-import { departments, formatPrice, products } from '../data/sampleCatalog.js';
+import { CatalogFeedback, CategoryGrid, ProductCard } from '../components/CatalogUI.jsx';
+import { formatPrice } from '../data/formatPrice.js';
 
-const offers = products.filter((product) => product.previousPrice);
 const imageRoot = `${import.meta.env.BASE_URL}images/`;
 
-export default function HomePage({ shop }) {
+export default function HomePage({ shop, catalog }) {
   const [category, setCategory] = useState('');
   const bagSummary = useRef(null);
+  const { categories, departments, productList, products } = catalog;
   const visibleProducts = category ? products.filter((product) => product.categoryId === category) : products;
+  const offers = products.filter((product) => product.previousPrice);
 
   return (
     <>
@@ -34,19 +35,19 @@ export default function HomePage({ shop }) {
 
       <section className="home-section" id="categories" aria-labelledby="categories-title" tabIndex={-1}>
         <h2 id="categories-title">Shop by category</h2>
-        <CategoryGrid onSelect={setCategory} />
+        <CatalogFeedback request={categories} label="categories" empty={!departments.length && 'No categories yet.'} />
+        {departments.length > 0 && <CategoryGrid departments={departments} onSelect={setCategory} />}
       </section>
 
       <section className="home-section" id="featured" aria-labelledby="featured-title" tabIndex={-1}>
         <div className="featured-heading">
           <div>
             <h2 id="featured-title">Featured products</h2>
-            <p className="featured-note">Sample products and prices</p>
             <Link className="text-link" to="/products">Browse the full catalog</Link>
           </div>
           <details className="sample-bag">
             <summary ref={bagSummary}>Sample bag ({shop.cartCount})</summary>
-            {shop.cartCount > 0 ? (
+            {shop.cartItems.length > 0 ? (
               <>
                 <ul>
                   {shop.cartItems.map((product) => (
@@ -63,6 +64,8 @@ export default function HomePage({ shop }) {
                 </ul>
                 <p><Link className="text-link" to="/cart">Open cart</Link></p>
               </>
+            ) : shop.cartCount > 0 ? (
+              <p><Link className="text-link" to="/cart">View saved items</Link></p>
             ) : <p>Your bag is empty.</p>}
           </details>
         </div>
@@ -82,17 +85,23 @@ export default function HomePage({ shop }) {
             </label>
           ))}
         </fieldset>
-        <p className="visually-hidden" role="status">
-          {visibleProducts.length} {visibleProducts.length === 1 ? 'product' : 'products'} shown
-        </p>
-        <ul className="product-grid">
-          {visibleProducts.map((product) => (
-            <ProductCard key={product.id} product={product} shop={shop} titleAs="h3" />
-          ))}
-        </ul>
+        <CatalogFeedback request={productList} label="featured products"
+          empty={!visibleProducts.length && 'No featured products match this category.'} />
+        {visibleProducts.length > 0 && (
+          <>
+            <p className="visually-hidden" role="status">
+              {visibleProducts.length} {visibleProducts.length === 1 ? 'product' : 'products'} shown
+            </p>
+            <ul className="product-grid">
+              {visibleProducts.map((product) => (
+                <ProductCard key={product.id} product={product} shop={shop} titleAs="h3" />
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
-      <section className="home-section offers" aria-labelledby="offers-title">
+      {offers.length > 0 && <section className="home-section offers" aria-labelledby="offers-title">
         <h2 id="offers-title">Current offers</h2>
         <ul className="offer-grid">
           {offers.map((product) => (
@@ -104,7 +113,7 @@ export default function HomePage({ shop }) {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
 
       <section className="home-section shopping-guide" aria-labelledby="guide-title">
         <h2 id="guide-title">Why shop with Eshop?</h2>

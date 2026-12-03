@@ -1,9 +1,32 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Link } from 'react-router';
-import { departments, formatPrice } from '../data/sampleCatalog.js';
+import { formatPrice } from '../data/formatPrice.js';
 import { MAX_QUANTITY } from '../useShop.js';
 
-export function CategoryGrid({ onSelect }) {
+export function CatalogFeedback({ request, label, empty }) {
+  const status = useRef(null);
+  const loading = request.status === 'loading';
+  const failed = request.status === 'error';
+  const active = loading || failed || Boolean(empty);
+
+  return (
+    <div ref={status} tabIndex={-1} className={active ? 'route-panel empty-state' : undefined}>
+      {loading && <p role="status">Loading {label}…</p>}
+      {failed && (
+        <>
+          <p role="alert">Could not load {label}.</p>
+          <button className="button button-secondary" type="button" onClick={() => {
+            status.current.focus();
+            request.retry();
+          }}>Retry<span className="visually-hidden"> loading {label}</span></button>
+        </>
+      )}
+      {!loading && !failed && empty && <p role="status">{empty}</p>}
+    </div>
+  );
+}
+
+export function CategoryGrid({ departments, onSelect }) {
   return (
     <ul className="category-grid">
       {departments.map(({ id, name, description }) => {

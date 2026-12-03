@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { Link } from 'react-router';
-import { ProductCard, QuantityPicker } from '../components/CatalogUI.jsx';
-import { formatPrice, products } from '../data/sampleCatalog.js';
+import { CatalogFeedback, ProductCard, QuantityPicker } from '../components/CatalogUI.jsx';
+import { formatPrice } from '../data/formatPrice.js';
 
 function EmptyState({ message }) {
   return (
@@ -12,9 +12,18 @@ function EmptyState({ message }) {
   );
 }
 
-export function WishlistPage({ shop }) {
+function UnavailableItems({ list, onRemove }) {
+  return (
+    <div className="route-panel empty-state">
+      <p>Some products in your {list} are unavailable.</p>
+      <button className="button button-secondary" type="button" onClick={onRemove}>Remove unavailable items</button>
+    </div>
+  );
+}
+
+export function WishlistPage({ shop, productList }) {
   const title = useRef(null);
-  const saved = products.filter(({ id }) => shop.wishlist.includes(id));
+  const saved = shop.wishlistItems;
   const wishlistActions = {
     ...shop,
     toggleWishlist(product) {
@@ -27,21 +36,37 @@ export function WishlistPage({ shop }) {
     <section className="route-page">
       <h1 ref={title} tabIndex={-1}>Wishlist</h1>
       <p className="page-description">Products saved in this browser.</p>
-      {saved.length ? (
+      {!shop.wishlist.length && <EmptyState message="Your wishlist is empty." />}
+      {shop.wishlist.length > 0 && <CatalogFeedback request={productList} label="saved products" />}
+      {saved.length > 0 && (
         <ul className="product-grid">{saved.map((product) => <ProductCard key={product.id} product={product} shop={wishlistActions} />)}</ul>
-      ) : <EmptyState message="Your wishlist is empty." />}
+      )}
+      {productList.status === 'ready' && shop.unavailableWishlistItems > 0 && (
+        <UnavailableItems list="wishlist" onRemove={() => {
+          title.current.focus();
+          shop.removeUnavailableWishlistItems();
+        }} />
+      )}
     </section>
   );
 }
 
-export function CartPage({ shop }) {
+export function CartPage({ shop, productList }) {
   const title = useRef(null);
 
   return (
     <section className="route-page">
       <h1 ref={title} tabIndex={-1}>Cart</h1>
-      <p className="page-description">Manage the sample products in your cart.</p>
-      {shop.cartItems.length ? (
+      <p className="page-description">Manage the products in your cart.</p>
+      {shop.cartCount === 0 && <EmptyState message="Your cart is empty." />}
+      {shop.cartCount > 0 && <CatalogFeedback request={productList} label="cart products" />}
+      {productList.status === 'ready' && shop.unavailableCartItems > 0 && (
+        <UnavailableItems list="cart" onRemove={() => {
+          title.current.focus();
+          shop.removeUnavailableCartItems();
+        }} />
+      )}
+      {shop.cartItems.length > 0 && (
         <div className="shopping-layout">
           <ul className="shopping-list">
             {shop.cartItems.map((product) => (
@@ -65,19 +90,27 @@ export function CartPage({ shop }) {
             <h2>Cart summary</h2>
             <p>{shop.cartCount} {shop.cartCount === 1 ? 'item' : 'items'}</p>
             <p>Subtotal <strong>{formatPrice(shop.subtotal)}</strong></p>
-            <Link className="button" to="/checkout">Review checkout</Link>
+            {shop.unavailableCartItems === 0 && <Link className="button" to="/checkout">Review checkout</Link>}
           </div>
         </div>
-      ) : <EmptyState message="Your cart is empty." />}
+      )}
     </section>
   );
 }
 
-export function CheckoutPage({ shop }) {
+export function CheckoutPage({ shop, productList }) {
   return (
     <section className="route-page">
       <h1>Checkout</h1>
-      {shop.cartItems.length ? (
+      {shop.cartCount === 0 && <EmptyState message="Add a product to your cart before checkout." />}
+      {shop.cartCount > 0 && <CatalogFeedback request={productList} label="checkout products" />}
+      {productList.status === 'ready' && shop.unavailableCartItems > 0 && (
+        <div className="route-panel empty-state">
+          <p>Remove unavailable products from your cart to review checkout.</p>
+          <Link className="button button-secondary" to="/cart">Back to cart</Link>
+        </div>
+      )}
+      {shop.cartItems.length > 0 && shop.unavailableCartItems === 0 && (
         <div className="route-panel order-summary checkout-summary">
           <h2>Order preview</h2>
           <ul className="checkout-lines">
@@ -92,7 +125,7 @@ export function CheckoutPage({ shop }) {
           <p className="page-description">Ordering and payments are unavailable in this frontend preview.</p>
           <Link className="button button-secondary" to="/cart">Back to cart</Link>
         </div>
-      ) : <EmptyState message="Add a product to your cart before checkout." />}
+      )}
     </section>
   );
 }

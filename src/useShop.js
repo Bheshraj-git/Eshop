@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { products } from './data/sampleCatalog.js';
 
 export const MAX_QUANTITY = 99;
 const storageKey = 'eshop.preview.v1';
@@ -8,19 +7,23 @@ function loadShop() {
   try {
     const saved = JSON.parse(window.localStorage.getItem(storageKey));
     return {
-      cart: Object.fromEntries(products.flatMap(({ id }) => {
-        const quantity = saved?.cart?.[id];
-        return Number.isInteger(quantity) && quantity > 0 ? [[id, Math.min(quantity, MAX_QUANTITY)]] : [];
-      })),
-      wishlist: products.filter(({ id }) => Array.isArray(saved?.wishlist) && saved.wishlist.includes(id))
-        .map(({ id }) => id),
+      cart: Object.fromEntries(Object.entries(saved?.cart ?? {}).flatMap(([id, quantity]) => (
+        Number.isInteger(quantity) && quantity > 0 ? [[id, Math.min(quantity, MAX_QUANTITY)]] : []
+      ))),
+      wishlist: Array.isArray(saved?.wishlist)
+        ? [...new Set(saved.wishlist.filter((id) => typeof id === 'string'))]
+        : [],
     };
   } catch {
     return { cart: {}, wishlist: [] };
   }
 }
 
-export default function useShop() {
+function quantityIn(cart, id) {
+  return Object.hasOwn(cart, id) ? cart[id] : 0;
+}
+
+export default function useShop(products) {
   const [state, setState] = useState(loadShop);
   const [notice, setNotice] = useState('');
 
@@ -33,11 +36,11 @@ export default function useShop() {
   }, [state]);
 
   function addToCart(product, quantity = 1) {
-    const currentQuantity = state.cart[product.id] ?? 0;
+    const currentQuantity = quantityIn(state.cart, product.id);
     const nextQuantity = Math.min(currentQuantity + quantity, MAX_QUANTITY);
     setState((current) => ({
       ...current,
-      cart: { ...current.cart, [product.id]: Math.min((current.cart[product.id] ?? 0) + quantity, MAX_QUANTITY) },
+      cart: { ...current.cart, [product.id]: Math.min(quantityIn(current.cart, product.id) + quantity, MAX_QUANTITY) },
     }));
     setNotice(`${nextQuantity} × ${product.name} in your cart.`);
   }
@@ -61,15 +64,40 @@ export default function useShop() {
     setNotice(isSaved ? `${product.name} removed from your wishlist.` : `${product.name} saved to your wishlist.`);
   }
 
-  const cartItems = products.filter(({ id }) => state.cart[id]);
+  const cartItems = products.filter(({ id }) => quantityIn(state.cart, id) > 0);
+  const wishlistItems = products.filter(({ id }) => state.wishlist.includes(id));
+  const availableIds = new Set(products.map(({ id }) => id));
+
+  function removeUnavailableCartItems() {
+    setState((current) => ({
+      ...current,
+      cart: Object.fromEntries(Object.entries(current.cart).filter(([id]) => availableIds.has(id))),
+    }));
+    setNotice('Unavailable items removed from your cart.');
+  }
+
+  function removeUnavailableWishlistItems() {
+    setState((current) => ({
+      ...current,
+      wishlist: current.wishlist.filter((id) => availableIds.has(id)),
+    }));
+    setNotice('Unavailable items removed from your wishlist.');
+  }
+
   return {
     ...state,
+    cart: Object.assign(Object.create(null), state.cart),
     cartItems,
-    cartCount: cartItems.reduce((count, { id }) => count + state.cart[id], 0),
+    wishlistItems,
+    cartCount: Object.values(state.cart).reduce((count, quantity) => count + quantity, 0),
+    unavailableCartItems: Object.keys(state.cart).length - cartItems.length,
+    unavailableWishlistItems: state.wishlist.length - wishlistItems.length,
     subtotal: cartItems.reduce((total, { id, price }) => total + state.cart[id] * price, 0),
     notice,
     addToCart,
     setQuantity,
     toggleWishlist,
+    removeUnavailableCartItems,
+    removeUnavailableWishlistItems,
   };
 }

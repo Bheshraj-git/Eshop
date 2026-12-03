@@ -1,0 +1,67 @@
+import { useEffect, useReducer, useState } from 'react';
+
+function hasText(record, keys) {
+  return record && keys.every((key) => typeof record[key] === 'string' && record[key].length > 0);
+}
+
+function parseList(records, parseItem) {
+  if (!Array.isArray(records)) throw new Error('Invalid catalog response.');
+  return records.map(parseItem);
+}
+
+function parseCategory(category) {
+  if (!hasText(category, ['id', 'name', 'description'])) throw new Error('Invalid category.');
+  return category;
+}
+
+export function parseProduct(product) {
+  if (!hasText(product, ['id', 'name', 'description', 'categoryId', 'image'])
+    || !Number.isSafeInteger(product.price) || product.price < 0
+    || (product.previousPrice !== null && (!Number.isSafeInteger(product.previousPrice)
+      || product.previousPrice <= product.price))) {
+    throw new Error('Invalid product.');
+  }
+  return product;
+}
+
+export const parseCategories = (records) => parseList(records, parseCategory);
+export const parseProducts = (records) => parseList(records, parseProduct);
+
+export function displayProduct(product, categoryNames) {
+  return {
+    ...product,
+    category: categoryNames.get(product.categoryId) ?? 'Category unavailable',
+    imageUrl: `${import.meta.env.BASE_URL}images/${encodeURIComponent(product.image)}`,
+  };
+}
+
+export function useCatalogRequest(path, parse, delay = 0) {
+  const [result, setResult] = useState(null);
+  const [attempt, retry] = useReducer((value) => value + 1, 0);
+
+  useEffect(() => {
+    if (!path) return undefined;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      const { signal } = controller;
+      let outcome;
+      try {
+        const response = await fetch(path, { signal, headers: { Accept: 'application/json' } });
+        outcome = response.ok
+          ? { status: 'ready', data: parse(await response.json()) }
+          : { status: 'error', code: response.status };
+      } catch {
+        outcome = { status: 'error' };
+      }
+      if (!signal.aborted) setResult({ ...outcome, path, attempt });
+    }, delay);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [path, parse, delay, attempt]);
+
+  if (result?.path === path && result.attempt === attempt) return { ...result, retry };
+  return { status: 'loading', retry };
+}

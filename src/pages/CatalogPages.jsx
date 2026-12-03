@@ -1,33 +1,32 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { readPrice } from '../../shared/price.js';
-import { CategoryGrid, ProductCard, ProductPrice, QuantityPicker, SaveButton } from '../components/CatalogUI.jsx';
-import { departments, products } from '../data/sampleCatalog.js';
+import { CatalogFeedback, CategoryGrid, ProductCard, ProductPrice, QuantityPicker, SaveButton } from '../components/CatalogUI.jsx';
+import { displayProduct, parseProduct, parseProducts, useCatalogRequest } from '../data/catalogApi.js';
 import { MAX_QUANTITY } from '../useShop.js';
 
-const sortOptions = {
-  'price-low': (a, b) => a.price - b.price,
-  'price-high': (a, b) => b.price - a.price,
-  name: (a, b) => a.name.localeCompare(b.name),
-};
+const sortOptions = new Set(['price-low', 'price-high', 'name']);
 
-export function CatalogPage({ shop }) {
+export function CatalogPage({ shop, catalog }) {
   const [params, setParams] = useSearchParams();
+  const { categories, departments, productList, products, categoryNames } = catalog;
   const category = params.get('category') || '';
   const query = params.get('q') || '';
-  const sort = params.get('sort') || '';
+  const sortParam = params.get('sort');
+  const sort = sortOptions.has(sortParam) ? sortParam : '';
   const min = params.get('min') || '';
   const max = params.get('max') || '';
   const minPrice = readPrice(min, 0);
   const maxPrice = readPrice(max, Infinity);
   const invalidPrice = Number.isNaN(minPrice) || Number.isNaN(maxPrice) || maxPrice < minPrice;
-  const term = query.trim().toLowerCase();
-  const matches = invalidPrice ? [] : products.filter((product) => (
-    (!category || product.categoryId === category)
-    && (!term || product.name.toLowerCase().includes(term))
-    && product.price >= minPrice && product.price <= maxPrice
-  ));
-  if (Object.hasOwn(sortOptions, sort)) matches.sort(sortOptions[sort]);
+  const filters = new URLSearchParams();
+  for (const [key, value] of Object.entries({ category, q: query.trim(), sort, min, max })) {
+    if (value) filters.set(key, value);
+  }
+  const filterPath = !invalidPrice && filters.size ? `/api/products?${filters}` : null;
+  const filtered = useCatalogRequest(filterPath, parseProducts, 180);
+  const productRequest = filterPath ? filtered : productList;
+  const matches = filterPath ? (filtered.data ?? []).map((product) => displayProduct(product, categoryNames)) : products;
 
   function updateFilter(key, value) {
     const next = new URLSearchParams(params);
@@ -39,9 +38,9 @@ export function CatalogPage({ shop }) {
   return (
     <section className="route-page" aria-labelledby="catalog-title">
       <h1 id="catalog-title">Products</h1>
-      <p className="page-description">Browse the sample catalog by category, name, or price.</p>
+      <p className="page-description">Browse products by category, name, or price.</p>
       <form className="catalog-filters route-panel" onSubmit={(event) => event.preventDefault()}>
-        <label>Search products<input type="search" value={query} onChange={(event) => updateFilter('q', event.target.value)} /></label>
+        <label>Search products<input type="search" maxLength={100} value={query} onChange={(event) => updateFilter('q', event.target.value)} /></label>
         <label>Category
           <select value={category} onChange={(event) => updateFilter('category', event.target.value)}>
             <option value="">All categories</option>
@@ -50,7 +49,7 @@ export function CatalogPage({ shop }) {
           </select>
         </label>
         <label>Sort by
-          <select value={Object.hasOwn(sortOptions, sort) ? sort : ''} onChange={(event) => updateFilter('sort', event.target.value)}>
+          <select value={sort} onChange={(event) => updateFilter('sort', event.target.value)}>
             <option value="">Featured</option>
             <option value="price-low">Price, low to high</option>
             <option value="price-high">Price, high to low</option>
@@ -69,35 +68,65 @@ export function CatalogPage({ shop }) {
         </label>
         <button className="button button-secondary" type="button" onClick={() => setParams({})}>Reset filters</button>
       </form>
-      <p className="page-description" role="status" id="catalog-results">
-        {invalidPrice ? 'Enter a valid price range. Maximum price must be at least the minimum.'
-          : `${matches.length} ${matches.length === 1 ? 'product' : 'products'} found.`}
-      </p>
-      {matches.length ? (
-        <ul className="product-grid">{matches.map((product) => <ProductCard key={product.id} product={product} shop={shop} />)}</ul>
-      ) : !invalidPrice && <p className="route-panel empty-state">No products match your filters.</p>}
+      {categories.status === 'error' && <CatalogFeedback request={categories} label="categories" />}
+      {invalidPrice ? (
+        <p className="page-description" role="status" id="catalog-results">
+          Enter a valid price range. Maximum price must be at least the minimum.
+        </p>
+      ) : (
+        <>
+          <CatalogFeedback request={productRequest} label="products"
+            empty={!matches.length && (filterPath ? 'No products match your filters.' : 'No products yet.')} />
+          {matches.length > 0 && (
+            <>
+              <p className="page-description" role="status">
+                {matches.length} {matches.length === 1 ? 'product' : 'products'} found.
+              </p>
+              <ul className="product-grid">
+                {matches.map((product) => <ProductCard key={product.id} product={product} shop={shop} />)}
+              </ul>
+            </>
+          )}
+        </>
+      )}
     </section>
   );
 }
 
-export function CategoriesPage() {
+export function CategoriesPage({ catalog }) {
   return (
     <section className="route-page" aria-labelledby="departments-title">
       <h1 id="departments-title">Categories</h1>
       <p className="page-description">Choose a category to open its products.</p>
-      <CategoryGrid />
+      <CatalogFeedback request={catalog.categories} label="categories" empty={!catalog.departments.length && 'No categories yet.'} />
+      {catalog.departments.length > 0 && <CategoryGrid departments={catalog.departments} />}
     </section>
   );
 }
 
-export function ProductPage({ shop }) {
+export function ProductPage({ shop, catalog }) {
   const { id } = useParams();
-  const product = products.find((item) => item.id === id);
-  return product ? <ProductDetails key={id} product={product} shop={shop} /> : (
+  const request = useCatalogRequest(`/api/products/${encodeURIComponent(id)}`, parseProduct);
+  const missing = request.code === 404 || request.code === 400;
+  const title = request.data?.name ?? (missing ? 'Product unavailable' : 'Product details');
+
+  useEffect(() => {
+    document.title = `${title} | Eshop`;
+  }, [title]);
+
+  if (request.data) {
+    return <ProductDetails key={id} product={displayProduct(request.data, catalog.categoryNames)} shop={shop} />;
+  }
+
+  return (
     <section className="route-page">
-      <h1>Product unavailable</h1>
-      <p className="page-description">This product could not be found in the sample catalog.</p>
-      <Link className="button" to="/products">Browse products</Link>
+      <h1>{title}</h1>
+      {missing ? (
+        <>
+          <p className="page-description">This product could not be found in the catalog.</p>
+          <Link className="button" to="/products">Browse products</Link>
+        </>
+      ) : <CatalogFeedback request={request} label="product details" />}
     </section>
   );
 }
@@ -121,7 +150,6 @@ function ProductDetails({ product, shop }) {
           <h1>{product.name}</h1>
           <ProductPrice product={product} />
           <p className="page-description">{product.description}</p>
-          <p className="page-description">Sample catalog item</p>
           <QuantityPicker product={product} quantity={selected} onChange={setQuantity} max={available} />
           <div className="card-actions">
             <button type="button" className="button" aria-disabled={available === 0}
