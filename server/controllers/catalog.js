@@ -7,9 +7,17 @@ const queryKeys = new Set(['q', 'category', 'min', 'max', 'sort']);
 const featured = { position: 1, _id: 1 };
 const sortOptions = {
   featured,
+  newest: featured,
   'price-low': { price: 1, _id: 1 },
   'price-high': { price: -1, _id: 1 },
+  rating: { rating: -1, _id: 1 },
   name: { name: 1, _id: 1 },
+};
+const legacyProductIds = {
+  p1: 'studio-headphones',
+  p2: 'slim-smart-watch',
+  p3: 'gaming-keyboard',
+  p4: 'mesh-office-chair',
 };
 const { MongoNetworkError, MongoOperationTimeoutError, MongoServerSelectionError } = mongoose.mongo;
 
@@ -29,8 +37,19 @@ async function readCatalog(query) {
   }
 }
 
-function toProduct({ _id, name, description, categoryId, price, previousPrice, image }) {
-  return { id: _id, name, description, categoryId, price, previousPrice: previousPrice ?? null, image };
+function toProduct({ _id, name, description, categoryId, price, previousPrice, image, rating, reviewCount, stock }) {
+  return {
+    id: _id,
+    name,
+    description,
+    categoryId,
+    price,
+    previousPrice: previousPrice ?? null,
+    image,
+    rating: typeof rating === 'number' ? rating : 4.5,
+    reviewCount: Number.isSafeInteger(reviewCount) ? reviewCount : 0,
+    stock: Number.isSafeInteger(stock) ? stock : 25,
+  };
 }
 
 export async function listCategories(_request, response) {
@@ -72,7 +91,8 @@ export async function listProducts(request, response) {
 }
 
 export async function getProduct(request, response) {
-  const { id } = request.params;
+  const rawId = request.params.id;
+  const id = legacyProductIds[rawId] ?? rawId;
   if (!isCatalogId(id)) throw new HttpError(400, 'Invalid product ID.');
 
   const product = await readCatalog(Product.findById(id));

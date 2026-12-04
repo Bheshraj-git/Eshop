@@ -38,6 +38,9 @@ const productSchema = new mongoose.Schema({
     maxlength: 180,
     match: /^[a-z0-9][a-z0-9._-]*\.(?:avif|jpe?g|png|webp)$/i,
   },
+  rating: { type: Number, default: 4.5, min: 0, max: 5 },
+  reviewCount: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },
+  stock: { type: Number, default: 25, min: 0, validate: Number.isSafeInteger },
   position,
 }, schemaOptions);
 
