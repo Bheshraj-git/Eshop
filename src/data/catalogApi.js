@@ -30,6 +30,9 @@ export const parseProducts = (records) => parseList(records, parseProduct);
 export function displayProduct(product, categoryNames) {
   return {
     ...product,
+    rating: typeof product.rating === 'number' ? product.rating : 4.5,
+    reviewCount: Number.isSafeInteger(product.reviewCount) ? product.reviewCount : 0,
+    stock: Number.isSafeInteger(product.stock) ? product.stock : 25,
     category: categoryNames.get(product.categoryId) ?? 'Category unavailable',
     imageUrl: `${import.meta.env.BASE_URL}images/${encodeURIComponent(product.image)}`,
   };

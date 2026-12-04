@@ -84,6 +84,11 @@ export default function useShop(products) {
     setNotice('Unavailable items removed from your wishlist.');
   }
 
+  function clearCart() {
+    setState((current) => ({ ...current, cart: {} }));
+    setNotice('Order placed. Your cart is now empty.');
+  }
+
   return {
     ...state,
     cart: Object.assign(Object.create(null), state.cart),
@@ -99,5 +104,6 @@ export default function useShop(products) {
     toggleWishlist,
     removeUnavailableCartItems,
     removeUnavailableWishlistItems,
+    clearCart,
   };
 }
