@@ -1,10 +1,15 @@
 import express from 'express';
 import HttpError from './httpError.js';
+import adminRouter from './routes/admin.js';
+import authRouter from './routes/auth.js';
 import catalogRouter from './routes/catalog.js';
+import engagementRouter from './routes/engagement.js';
+import ordersRouter from './routes/orders.js';
 
 export default function createApp(checkDatabase) {
   const app = express();
   app.disable('x-powered-by');
+  app.use(express.json({ limit: '16kb' }));
 
   app.get('/api/health', async (_request, response) => {
     response.set('Cache-Control', 'no-store');
@@ -18,6 +23,10 @@ export default function createApp(checkDatabase) {
   });
 
   app.use('/api', catalogRouter);
+  app.use('/api', authRouter);
+  app.use('/api', ordersRouter);
+  app.use('/api', engagementRouter);
+  app.use('/api', adminRouter);
 
   app.use((_request, response) => {
     response.status(404).json({ error: { message: 'Route not found.' } });
@@ -27,6 +36,9 @@ export default function createApp(checkDatabase) {
     if (response.headersSent) return next(error);
     if (error instanceof HttpError) {
       return response.status(error.status).json({ error: { message: error.message } });
+    }
+    if (error?.type === 'entity.parse.failed') {
+      return response.status(400).json({ error: { message: 'Invalid JSON request body.' } });
     }
     if (error instanceof URIError && error.status === 400) {
       return response.status(400).json({ error: { message: 'Invalid URL.' } });
