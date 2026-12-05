@@ -45,5 +45,10 @@ export default function useAuth() {
     setNotice('Signed out.');
   }
 
-  return { user, status, notice, signIn, register, signOut };
+  function updateUser(nextUser) {
+    setUser(nextUser);
+    setNotice('Profile updated.');
+  }
+
+  return { user, status, notice, signIn, register, signOut, updateUser };
 }

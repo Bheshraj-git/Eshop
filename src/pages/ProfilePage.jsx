@@ -61,6 +61,7 @@ export function ProfilePage({ auth }) {
       if (!response.ok) {
         setProfileMessage(data?.error?.message || 'Unable to update profile.');
       } else {
+        if (data?.user) auth.updateUser(data.user);
         setProfileMessage('Profile updated.');
       }
     } catch {
