@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router';
 
-const password = { key: 'password', label: 'Password', type: 'password', autocomplete: 'new-password', minLength: 8 };
-const confirmation = { ...password, key: 'confirmation', label: 'Confirm password' };
+const password = { key: 'password', label: 'Password', type: 'password', autocomplete: 'new-password', minLength: 8, placeholder: 'Enter new password' };
+const confirmation = { ...password, key: 'confirmation', label: 'Confirm Password', placeholder: 'Confirm new password' };
 
 const recoveryForms = {
   recovery: {
@@ -61,39 +61,66 @@ export function ContactPage() {
   }
 
   return (
-    <section className="route-page">
-      <h1>Contact Us</h1>
-      <p className="page-description">We&apos;d love to hear from you. Get in touch!</p>
-      <div className="contact-layout">
-        <div className="contact-cards">
-          <div className="route-panel">
-            <h2>Email</h2>
-            <p>support@eshop.com</p>
-            <p className="page-description">We usually reply within 24 hours.</p>
-          </div>
-          <div className="route-panel">
-            <h2>Phone</h2>
-            <p>+1 (555) 123-4567</p>
-            <p className="page-description">Mon-Fri from 8am to 6pm.</p>
-          </div>
-          <div className="route-panel">
-            <h2>Office</h2>
-            <p>123 Commerce St.</p>
-            <p className="page-description">Los Angeles, CA 90001, USA</p>
-          </div>
+    <section className="section">
+      <div className="container">
+        <div className="page-header">
+          <h1>Contact Us</h1>
+          <p>We&apos;d love to hear from you. Get in touch!</p>
         </div>
-        <form className="route-panel preview-form" onSubmit={handleSubmit}>
-          <h2>Send a Message</h2>
-          <label>Your Name<input name="name" type="text" placeholder="John Doe" maxLength={120} required /></label>
-          <label>Your Email<input name="email" type="email" placeholder="john@example.com" maxLength={254} required /></label>
-          <label>Subject<input name="subject" type="text" placeholder="How can we help?" maxLength={160} required /></label>
-          <label>Message<textarea name="message" rows="5" placeholder="Write your message here..." maxLength={4000} required /></label>
-          <button className="button button-gradient" type="submit" disabled={pending}>
-            {pending ? 'Sending...' : 'Send Message'}
-          </button>
-          {status && <p className="form-status" role="status">{status}</p>}
-          {error && <p className="form-status" role="alert">{error}</p>}
-        </form>
+
+        <div className="contact-grid fade-in">
+          <div className="stack-lg">
+            <div className="stat-card">
+              <div className="stat-icon" style={{ background: '#6c63ff26', color: 'var(--primary-light)' }}>✉</div>
+              <div>
+                <h2 style={{ fontSize: '1.05rem' }}>Email</h2>
+                <p style={{ fontWeight: 600, marginTop: '2px' }}>support@eshop.com</p>
+                <p className="label">We usually reply within 24 hours.</p>
+              </div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-icon" style={{ background: '#43e97b26', color: 'var(--success)' }}>☎</div>
+              <div>
+                <h2 style={{ fontSize: '1.05rem' }}>Phone</h2>
+                <p style={{ fontWeight: 600, marginTop: '2px' }}>+1 (555) 123-4567</p>
+                <p className="label">Mon-Fri from 8am to 6pm.</p>
+              </div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-icon" style={{ background: '#f7971e26', color: 'var(--warning)' }}>⌂</div>
+              <div>
+                <h2 style={{ fontSize: '1.05rem' }}>Office</h2>
+                <p style={{ fontWeight: 600, marginTop: '2px' }}>123 Commerce St.</p>
+                <p className="label">Los Angeles, CA 90001, USA</p>
+              </div>
+            </div>
+          </div>
+
+          <form className="card stack-lg" style={{ padding: '32px' }} onSubmit={handleSubmit}>
+            <h2 style={{ fontSize: '1.35rem' }}>Send a Message</h2>
+            <div className="form-group">
+              <label className="form-label" htmlFor="contact-name">Your Name</label>
+              <input id="contact-name" className="input" name="name" type="text" placeholder="John Doe" maxLength={120} required />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="contact-email">Your Email</label>
+              <input id="contact-email" className="input" name="email" type="email" placeholder="john@example.com" maxLength={254} required />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="contact-subject">Subject</label>
+              <input id="contact-subject" className="input" name="subject" type="text" placeholder="How can we help?" maxLength={160} required />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="contact-msg">Message</label>
+              <textarea id="contact-msg" className="textarea" name="message" rows="5" placeholder="Write your message here..." maxLength={4000} required />
+            </div>
+            <button className="btn btn-primary btn-lg" style={{ alignSelf: 'flex-start' }} type="submit" disabled={pending}>
+              {pending ? 'Sending...' : 'Send Message'}
+            </button>
+            {status && <p style={{ color: 'var(--success)', fontSize: '.9rem' }} role="status">{status}</p>}
+            {error && <p style={{ color: 'var(--error)', fontSize: '.9rem' }} role="alert">{error}</p>}
+          </form>
+        </div>
       </div>
     </section>
   );
@@ -120,32 +147,50 @@ export default function PreviewForm({ kind }) {
   }
 
   return (
-    <section className="route-page form-page">
-      <h1>{title}</h1>
-      <p className="page-description">{subtitle}</p>
-      <form className="route-panel preview-form" onSubmit={handleSubmit} onChange={() => {
-        setMismatch(false);
-        setNotice('');
-      }}>
-        {fields.map((field) => (
-          <label key={field.key}>
-            {field.label}
-            <input
-              name={field.key}
-              type={field.type || 'text'}
-              placeholder={field.placeholder}
-              autoComplete={field.autocomplete}
-              minLength={field.minLength}
-              required
-              aria-invalid={mismatch && field.key === 'confirmation'}
-              aria-describedby={field.key === 'confirmation' && mismatch ? 'preview-status' : undefined}
-            />
-          </label>
-        ))}
-        <button className="button button-gradient" type="submit">{action}</button>
-        <p className="form-status" role="status" id="preview-status">{notice}</p>
-        {links && <div className="card-actions">{links.map(([to, label]) => <Link key={to} className="text-link" to={to}>{label}</Link>)}</div>}
-      </form>
+    <section className="auth-page">
+      <div className="auth-card fade-up">
+        <h1 style={{ fontSize: '1.8rem', fontWeight: 800, marginBottom: '8px' }}>{title}</h1>
+        <p>{subtitle}</p>
+        <form className="stack-lg" onSubmit={handleSubmit} onChange={() => {
+          setMismatch(false);
+          setNotice('');
+        }}>
+          {fields.map((field) => (
+            <div className="form-group" key={field.key}>
+              <label className="form-label" htmlFor={`preview-${field.key}`}>{field.label}</label>
+              <input
+                id={`preview-${field.key}`}
+                className="input"
+                name={field.key}
+                type={field.type || 'text'}
+                placeholder={field.placeholder}
+                autoComplete={field.autocomplete}
+                minLength={field.minLength}
+                required
+                aria-invalid={mismatch && field.key === 'confirmation'}
+                aria-describedby={field.key === 'confirmation' && mismatch ? 'preview-status' : undefined}
+              />
+            </div>
+          ))}
+          <button className="btn btn-primary btn-lg" style={{ width: '100%', justifyContent: 'center' }} type="submit">
+            {action}
+          </button>
+          {notice && (
+            <p
+              style={{ color: mismatch ? 'var(--error)' : 'var(--primary-light)', margin: 0, fontSize: '.9rem' }}
+              role="status"
+              id="preview-status"
+            >
+              {notice}
+            </p>
+          )}
+          {links && (
+            <div style={{ textAlign: 'center', fontSize: '.9rem' }}>
+              {links.map(([to, label]) => <Link key={to} className="text-link" to={to}>{label}</Link>)}
+            </div>
+          )}
+        </form>
+      </div>
     </section>
   );
 }

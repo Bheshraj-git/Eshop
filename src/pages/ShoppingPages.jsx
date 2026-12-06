@@ -5,18 +5,18 @@ import { formatPrice } from '../data/formatPrice.js';
 
 function EmptyState({ message }) {
   return (
-    <div className="route-panel empty-state">
-      <p>{message}</p>
-      <Link className="button button-gradient" to="/products">Continue Shopping</Link>
+    <div className="card" style={{ padding: '40px', textAlign: 'center' }}>
+      <p style={{ color: 'var(--text-muted)', marginBottom: '20px', fontSize: '1.05rem' }}>{message}</p>
+      <Link className="btn btn-primary" to="/products">Continue Shopping</Link>
     </div>
   );
 }
 
 function UnavailableItems({ list, onRemove }) {
   return (
-    <div className="route-panel empty-state">
-      <p>Some products in your {list} are unavailable.</p>
-      <button className="button button-secondary" type="button" onClick={onRemove}>Remove unavailable items</button>
+    <div className="card" style={{ padding: '24px', marginBottom: '20px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+      <p style={{ color: 'var(--warning)' }}>Some products in your {list} are unavailable.</p>
+      <button className="btn btn-secondary btn-sm" type="button" onClick={onRemove}>Remove unavailable items</button>
     </div>
   );
 }
@@ -26,72 +26,87 @@ export function WishlistPage({ shop, productList }) {
   const saved = shop.wishlistItems;
 
   return (
-    <section className="route-page">
-      <h1 ref={title} tabIndex={-1}>My Wishlist</h1>
-      <p className="page-description">Your saved favorite items ({shop.wishlist.length}).</p>
-      {!shop.wishlist.length && <EmptyState message="Your wishlist is empty." />}
-      {shop.wishlist.length > 0 && <CatalogFeedback request={productList} label="saved products" />}
-      {productList.status === 'ready' && shop.unavailableWishlistItems > 0 && (
-        <UnavailableItems list="wishlist" onRemove={() => {
-          title.current.focus();
-          shop.removeUnavailableWishlistItems();
-        }} />
-      )}
-      {saved.length > 0 && (
-        <div className="route-panel table-wrap">
-          <table className="store-table">
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Price</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {saved.map((product) => (
-                <tr key={product.id}>
-                  <td>
-                    <div className="table-product">
-                      <img src={product.imageUrl} width="56" height="56" alt="" />
-                      <Link className="text-link" to={`/product/${product.id}`}>{product.name}</Link>
-                    </div>
-                  </td>
-                  <td>{formatPrice(product.price)}</td>
-                  <td><span className="stock-pill">In Stock</span></td>
-                  <td>
-                    <div className="card-actions">
-                      <button
-                        className="button button-gradient"
-                        type="button"
-                        onClick={() => {
-                          shop.addToCart(product, 1);
-                          shop.toggleWishlist(product);
-                        }}
-                      >
-                        Move to Cart
-                      </button>
-                      <button
-                        className="button button-secondary"
-                        type="button"
-                        onClick={() => {
-                          title.current.focus();
-                          shop.toggleWishlist(product);
-                        }}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="table-footer">
-            <Link className="text-link" to="/products">Continue Shopping</Link>
-          </div>
+    <section className="section">
+      <div className="container">
+        <div className="page-header">
+          <h1 ref={title} tabIndex={-1}>My Wishlist</h1>
+          <p>Your saved favorite items ({shop.wishlist.length}).</p>
         </div>
-      )}
+
+        {!shop.wishlist.length && <EmptyState message="Your wishlist is empty." />}
+        {shop.wishlist.length > 0 && <CatalogFeedback request={productList} label="saved products" />}
+        {productList.status === 'ready' && shop.unavailableWishlistItems > 0 && (
+          <UnavailableItems
+            list="wishlist"
+            onRemove={() => {
+              title.current?.focus();
+              shop.removeUnavailableWishlistItems();
+            }}
+          />
+        )}
+
+        {saved.length > 0 && (
+          <div className="card table-wrap fade-in">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Price</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {saved.map((product) => (
+                  <tr key={product.id}>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                        <img
+                          src={product.imageUrl}
+                          width="56"
+                          height="56"
+                          alt=""
+                          style={{ borderRadius: '10px', objectFit: 'cover' }}
+                        />
+                        <Link className="text-link" to={`/product/${product.id}`}>{product.name}</Link>
+                      </div>
+                    </td>
+                    <td style={{ fontWeight: 700, color: 'var(--primary-light)' }}>{formatPrice(product.price)}</td>
+                    <td><span className="badge badge-success">In Stock</span></td>
+                    <td>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        <button
+                          className="btn btn-primary btn-sm"
+                          type="button"
+                          onClick={() => {
+                            shop.addToCart(product, 1);
+                            shop.toggleWishlist(product);
+                          }}
+                        >
+                          Move to Cart
+                        </button>
+                        <button
+                          className="btn btn-danger btn-sm"
+                          type="button"
+                          onClick={() => {
+                            title.current?.focus();
+                            shop.toggleWishlist(product);
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div style={{ padding: '16px' }}>
+              <Link className="text-link" to="/products">← Continue Shopping</Link>
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
@@ -102,61 +117,115 @@ export function CartPage({ shop, productList }) {
   const total = shop.subtotal + tax;
 
   return (
-    <section className="route-page">
-      <h1 ref={title} tabIndex={-1}>Shopping Cart</h1>
-      <p className="page-description">Review your items before checkout.</p>
-      {shop.cartCount === 0 && <EmptyState message="Your cart is empty." />}
-      {shop.cartCount > 0 && <CatalogFeedback request={productList} label="cart products" />}
-      {productList.status === 'ready' && shop.unavailableCartItems > 0 && (
-        <UnavailableItems list="cart" onRemove={() => {
-          title.current.focus();
-          shop.removeUnavailableCartItems();
-        }} />
-      )}
-      {shop.cartItems.length > 0 && (
-        <div className="shopping-layout">
-          <ul className="shopping-list">
-            {shop.cartItems.map((product) => (
-              <li key={product.id} className="route-panel shopping-line">
-                <img src={product.imageUrl} width="96" height="96" alt="" />
-                <div>
-                  <h2><Link to={`/product/${product.id}`}>{product.name}</Link></h2>
-                  <p className="page-description">{formatPrice(product.price)} each</p>
-                  <div className="card-actions">
-                    <QuantityPicker
-                      product={product}
-                      quantity={shop.cart[product.id]}
-                      onChange={(quantity) => shop.setQuantity(product, quantity)}
-                    />
-                    <button
-                      className="button button-secondary"
-                      type="button"
-                      aria-label={`Remove ${product.name}`}
-                      onClick={() => { title.current.focus(); shop.setQuantity(product, 0); }}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </div>
-                <strong>{formatPrice(product.price * shop.cart[product.id])}</strong>
-              </li>
-            ))}
-          </ul>
-          <div className="route-panel order-summary">
-            <h2>Order Summary</h2>
-            <dl className="summary-list">
-              <div><dt>Subtotal</dt><dd>{formatPrice(shop.subtotal)}</dd></div>
-              <div><dt>TVA (20%)</dt><dd>{formatPrice(tax)}</dd></div>
-              <div><dt>Shipping</dt><dd>Free</dd></div>
-              <div className="summary-total"><dt>Total</dt><dd>{formatPrice(total)}</dd></div>
-            </dl>
-            {shop.unavailableCartItems === 0 && (
-              <Link className="button button-gradient full-width" to="/checkout">Proceed to Checkout</Link>
-            )}
-            <Link className="text-link" to="/products">Continue Shopping</Link>
-          </div>
+    <section className="section">
+      <div className="container">
+        <div className="page-header">
+          <h1 ref={title} tabIndex={-1}>Shopping Cart</h1>
+          <p>Review your items before checkout.</p>
         </div>
-      )}
+
+        {shop.cartCount === 0 && <EmptyState message="Your cart is empty." />}
+        {shop.cartCount > 0 && <CatalogFeedback request={productList} label="cart products" />}
+        {productList.status === 'ready' && shop.unavailableCartItems > 0 && (
+          <UnavailableItems
+            list="cart"
+            onRemove={() => {
+              title.current?.focus();
+              shop.removeUnavailableCartItems();
+            }}
+          />
+        )}
+
+        {shop.cartItems.length > 0 && (
+          <div className="split-layout fade-in">
+            <div className="card table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Price</th>
+                    <th>Quantity</th>
+                    <th>Total</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shop.cartItems.map((product) => (
+                    <tr key={product.id}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                          <img
+                            src={product.imageUrl}
+                            width="56"
+                            height="56"
+                            alt=""
+                            style={{ borderRadius: '10px', objectFit: 'cover' }}
+                          />
+                          <Link className="text-link" to={`/product/${product.id}`}>{product.name}</Link>
+                        </div>
+                      </td>
+                      <td>{formatPrice(product.price)}</td>
+                      <td>
+                        <QuantityPicker
+                          product={product}
+                          quantity={shop.cart[product.id]}
+                          onChange={(quantity) => shop.setQuantity(product, quantity)}
+                        />
+                      </td>
+                      <td style={{ fontWeight: 700, color: 'var(--primary-light)' }}>
+                        {formatPrice(product.price * shop.cart[product.id])}
+                      </td>
+                      <td>
+                        <button
+                          className="btn btn-danger btn-sm"
+                          type="button"
+                          aria-label={`Remove ${product.name}`}
+                          onClick={() => { title.current?.focus(); shop.setQuantity(product, 0); }}
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="card" style={{ padding: '28px' }}>
+              <h2 style={{ fontSize: '1.25rem', marginBottom: '20px' }}>Order Summary</h2>
+              <div className="summary-row">
+                <span>Subtotal</span>
+                <span>{formatPrice(shop.subtotal)}</span>
+              </div>
+              <div className="summary-row">
+                <span>TVA (20%)</span>
+                <span>{formatPrice(tax)}</span>
+              </div>
+              <div className="summary-row">
+                <span>Shipping</span>
+                <span style={{ color: 'var(--success)', fontWeight: 600 }}>Free</span>
+              </div>
+              <div className="divider" />
+              <div className="summary-total" style={{ marginBottom: '24px' }}>
+                <span>Total</span>
+                <span style={{ color: 'var(--primary-light)' }}>{formatPrice(total)}</span>
+              </div>
+              {shop.unavailableCartItems === 0 && (
+                <Link
+                  className="btn btn-primary btn-lg"
+                  style={{ width: '100%', justifyContent: 'center', marginBottom: '14px' }}
+                  to="/checkout"
+                >
+                  Proceed to Checkout
+                </Link>
+              )}
+              <div style={{ textAlign: 'center' }}>
+                <Link className="text-link" to="/products">Continue Shopping</Link>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
@@ -215,124 +284,158 @@ export function CheckoutPage({ shop, productList, auth }) {
   }
 
   return (
-    <section className="route-page">
-      <h1>Checkout</h1>
-      <p className="page-description">Complete your order.</p>
-      {shop.cartCount === 0 && <EmptyState message="Add a product to your cart before checkout." />}
-      {shop.cartCount > 0 && <CatalogFeedback request={productList} label="checkout products" />}
-      {productList.status === 'ready' && shop.unavailableCartItems > 0 && (
-        <div className="route-panel empty-state">
-          <p>Remove unavailable products from your cart to complete checkout.</p>
-          <Link className="button button-secondary" to="/cart">Back to cart</Link>
+    <section className="section">
+      <div className="container">
+        <div className="page-header">
+          <h1>Checkout</h1>
+          <p>Complete your order.</p>
         </div>
-      )}
-      {shop.cartItems.length > 0 && shop.unavailableCartItems === 0 && (
-        <form className="shopping-layout" onSubmit={handleSubmit}>
-          <div className="checkout-forms">
-            <div className="route-panel preview-form">
-              <h2>1. Shipping Information</h2>
-              <label>
-                Full Name
-                <input name="fullName" type="text" defaultValue={auth.user?.name || ''} required />
-              </label>
-              <label>
-                Phone Number
-                <input name="phone" type="tel" required />
-              </label>
-              <label>
-                Address
-                <input name="address" type="text" required />
-              </label>
-              <div className="two-col-fields">
-                <label>
-                  City
-                  <input name="city" type="text" required />
+
+        {shop.cartCount === 0 && <EmptyState message="Add a product to your cart before checkout." />}
+        {shop.cartCount > 0 && <CatalogFeedback request={productList} label="checkout products" />}
+        {productList.status === 'ready' && shop.unavailableCartItems > 0 && (
+          <div className="card" style={{ padding: '28px' }}>
+            <p style={{ color: 'var(--warning)', marginBottom: '16px' }}>
+              Remove unavailable products from your cart to complete checkout.
+            </p>
+            <Link className="btn btn-secondary" to="/cart">Back to cart</Link>
+          </div>
+        )}
+
+        {shop.cartItems.length > 0 && shop.unavailableCartItems === 0 && (
+          <form className="split-layout fade-in" onSubmit={handleSubmit}>
+            <div className="stack-lg">
+              <div className="card stack-lg" style={{ padding: '28px' }}>
+                <h2 style={{ fontSize: '1.25rem' }}>1. Shipping Information</h2>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="ship-name">Full Name</label>
+                  <input id="ship-name" className="input" name="fullName" type="text" defaultValue={auth.user?.name || ''} required />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="ship-phone">Phone Number</label>
+                  <input id="ship-phone" className="input" name="phone" type="tel" required />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="ship-address">Address</label>
+                  <input id="ship-address" className="input" name="address" type="text" required />
+                </div>
+                <div className="two-col-inputs">
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="ship-city">City</label>
+                    <input id="ship-city" className="input" name="city" type="text" required />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="ship-postal">Postal Code</label>
+                    <input id="ship-postal" className="input" name="postalCode" type="text" required />
+                  </div>
+                </div>
+              </div>
+
+              <div className="card stack-lg" style={{ padding: '28px' }}>
+                <h2 style={{ fontSize: '1.25rem' }}>2. Payment Method</h2>
+                <label className={paymentMethod === 'card' ? 'payment-option selected' : 'payment-option'}>
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="card"
+                    checked={paymentMethod === 'card'}
+                    onChange={() => setPaymentMethod('card')}
+                  />
+                  <div>
+                    <strong style={{ display: 'block' }}>Credit Card</strong>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '.85rem' }}>
+                      Simulated card checkout (no real charge)
+                    </span>
+                  </div>
                 </label>
-                <label>
-                  Postal Code
-                  <input name="postalCode" type="text" required />
+
+                {paymentMethod === 'card' && (
+                  <div className="stack-lg">
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="card-num">Card Number</label>
+                      <input id="card-num" className="input" name="cardNumber" type="text" placeholder="4242 •••• •••• 4242" required />
+                    </div>
+                    <div className="two-col-inputs">
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="card-exp">MM/YY</label>
+                        <input id="card-exp" className="input" name="cardExpiry" type="text" placeholder="12/28" required />
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label" htmlFor="card-cvc">CVC</label>
+                        <input id="card-cvc" className="input" name="cardCvc" type="text" placeholder="123" required />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <label className={paymentMethod === 'cod' ? 'payment-option selected' : 'payment-option'}>
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="cod"
+                    checked={paymentMethod === 'cod'}
+                    onChange={() => setPaymentMethod('cod')}
+                  />
+                  <div>
+                    <strong style={{ display: 'block' }}>Cash on Delivery</strong>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '.85rem' }}>Pay when you receive your order</span>
+                  </div>
                 </label>
               </div>
             </div>
 
-            <div className="route-panel preview-form">
-              <h2>2. Payment Method</h2>
-              <label className="radio-card">
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value="card"
-                  checked={paymentMethod === 'card'}
-                  onChange={() => setPaymentMethod('card')}
-                />
-                <span>
-                  <strong>Credit Card</strong>
-                  <small>Simulated card checkout (no real charge)</small>
-                </span>
-              </label>
-              {paymentMethod === 'card' && (
-                <div className="card-fields">
-                  <label>
-                    Card Number
-                    <input name="cardNumber" type="text" placeholder="4242 •••• •••• 4242" required />
-                  </label>
-                  <div className="two-col-fields">
-                    <label>
-                      MM/YY
-                      <input name="cardExpiry" type="text" placeholder="12/28" required />
-                    </label>
-                    <label>
-                      CVC
-                      <input name="cardCvc" type="text" placeholder="123" required />
-                    </label>
+            <div className="card" style={{ padding: '28px' }}>
+              <h2 style={{ fontSize: '1.25rem', marginBottom: '20px' }}>Order Summary</h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {shop.cartItems.map((product) => (
+                  <div key={product.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', fontSize: '.92rem' }}>
+                    <span>{product.name} × {shop.cart[product.id]}</span>
+                    <strong>{formatPrice(product.price * shop.cart[product.id])}</strong>
                   </div>
-                </div>
-              )}
-              <label className="radio-card">
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value="cod"
-                  checked={paymentMethod === 'cod'}
-                  onChange={() => setPaymentMethod('cod')}
-                />
-                <span>
-                  <strong>Cash on Delivery</strong>
-                  <small>Pay when you receive your order</small>
-                </span>
-              </label>
-            </div>
-          </div>
+                ))}
+              </div>
+              <div className="divider" />
+              <div className="summary-row">
+                <span>Subtotal</span>
+                <span>{formatPrice(shop.subtotal)}</span>
+              </div>
+              <div className="summary-row">
+                <span>TVA (20%)</span>
+                <span>{formatPrice(tax)}</span>
+              </div>
+              <div className="summary-row">
+                <span>Shipping</span>
+                <span style={{ color: 'var(--success)', fontWeight: 600 }}>Free</span>
+              </div>
+              <div className="divider" />
+              <div className="summary-total" style={{ marginBottom: '20px' }}>
+                <span>Total</span>
+                <span style={{ color: 'var(--primary-light)' }}>{formatPrice(total)}</span>
+              </div>
 
-          <div className="route-panel order-summary">
-            <h2>Order Summary</h2>
-            <ul className="checkout-lines">
-              {shop.cartItems.map((product) => (
-                <li key={product.id}>
-                  <span>{product.name} × {shop.cart[product.id]}</span>
-                  <strong>{formatPrice(product.price * shop.cart[product.id])}</strong>
-                </li>
-              ))}
-            </ul>
-            <dl className="summary-list">
-              <div><dt>Subtotal</dt><dd>{formatPrice(shop.subtotal)}</dd></div>
-              <div><dt>TVA (20%)</dt><dd>{formatPrice(tax)}</dd></div>
-              <div><dt>Shipping</dt><dd>Free</dd></div>
-              <div className="summary-total"><dt>Total</dt><dd>{formatPrice(total)}</dd></div>
-            </dl>
-            {!auth.user && (
-              <p className="page-description">
-                <Link className="text-link" to="/login">Sign in</Link> or <Link className="text-link" to="/register">register</Link> to confirm your order.
-              </p>
-            )}
-            {error && <p className="form-status" role="alert">{error}</p>}
-            <button className="button button-gradient full-width" type="submit" disabled={submitting}>
-              {submitting ? 'Confirming Order...' : 'Confirm Order'}
-            </button>
-            <Link className="text-link" to="/cart">Back to cart</Link>
-          </div>
-        </form>
-      )}
+              {!auth.user && (
+                <p style={{ color: 'var(--text-muted)', fontSize: '.9rem', marginBottom: '16px' }}>
+                  <Link className="text-link" to="/login">Sign in</Link> or <Link className="text-link" to="/register">register</Link> to confirm your order.
+                </p>
+              )}
+              {error && (
+                <p style={{ color: 'var(--error)', fontSize: '.9rem', marginBottom: '16px' }} role="alert">{error}</p>
+              )}
+              <button
+                className="btn btn-primary btn-lg"
+                style={{ width: '100%', justifyContent: 'center', marginBottom: '14px' }}
+                type="submit"
+                disabled={submitting}
+              >
+                {submitting ? 'Confirming Order...' : 'Confirm Order'}
+              </button>
+              <div style={{ textAlign: 'center' }}>
+                <Link className="text-link" to="/cart">← Back to cart</Link>
+              </div>
+            </div>
+          </form>
+        )}
+      </div>
     </section>
   );
 }

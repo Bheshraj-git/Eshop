@@ -18,17 +18,17 @@ function SignedInPanel({ title, auth }) {
   }
 
   return (
-    <section className="route-page form-page">
-      <h1>{title}</h1>
-      <div className="route-panel preview-form">
+    <section className="auth-page">
+      <div className="auth-card fade-up">
+        <h2>{title}</h2>
         <p>Signed in as <strong>{auth.user.name}</strong> ({auth.user.email}).</p>
-        <div className="card-actions">
-          <Link className="button" to="/products">Browse products</Link>
-          <button className="button button-secondary" type="button" disabled={pending} onClick={handleSignOut}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+          <Link className="btn btn-primary" to="/products">Browse products</Link>
+          <button className="btn btn-secondary" type="button" disabled={pending} onClick={handleSignOut}>
             {pending ? 'Signing out...' : 'Sign out'}
           </button>
         </div>
-        {error && <p className="form-status" role="alert">{error}</p>}
+        {error && <p style={{ color: 'var(--error)', marginTop: '16px', marginBottom: 0 }} role="alert">{error}</p>}
       </div>
     </section>
   );
@@ -39,7 +39,7 @@ export function LoginPage({ auth }) {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
 
-  if (auth.user) return <SignedInPanel title="Sign in" auth={auth} />;
+  if (auth.user) return <SignedInPanel title="Welcome Back" auth={auth} />;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -62,28 +62,37 @@ export function LoginPage({ auth }) {
   }
 
   return (
-    <section className="route-page form-page">
-      <h1>Sign in</h1>
-      <p className="page-description">Sign in with your Eshop account.</p>
-      {auth.status === 'loading' && <p className="page-description" role="status">Checking your session...</p>}
-      <form className="route-panel preview-form" onSubmit={handleSubmit} onChange={() => setError('')}>
-        <label>
-          Email address
-          <input name="email" type="email" autoComplete="email" maxLength={254} required />
-        </label>
-        <label>
-          Password
-          <input name="password" type="password" autoComplete="current-password" maxLength={128} required />
-        </label>
-        <button className="button" type="submit" disabled={pending}>
-          {pending ? 'Signing in...' : 'Sign in'}
-        </button>
-        {error && <p className="form-status" role="alert">{error}</p>}
-        <div className="card-actions">
-          <Link className="text-link" to="/forgot-password">Forgot password?</Link>
-          <Link className="text-link" to="/register">Create an account</Link>
-        </div>
-      </form>
+    <section className="auth-page">
+      <div className="auth-card fade-up">
+        <h1 style={{ fontSize: '1.8rem', fontWeight: 800, marginBottom: '8px' }}>Welcome Back</h1>
+        <p>Please enter your details to sign in.</p>
+        {auth.status === 'loading' && <div className="spinner" role="status" aria-label="Checking your session" />}
+        <form className="stack-lg" onSubmit={handleSubmit} onChange={() => setError('')}>
+          <div className="form-group">
+            <label className="form-label" htmlFor="login-email">Email Address</label>
+            <input id="login-email" className="input" name="email" type="email" placeholder="Enter your email" autoComplete="email" maxLength={254} required />
+          </div>
+          <div className="form-group">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <label className="form-label" htmlFor="login-password">Password</label>
+              <Link className="text-link" style={{ fontSize: '.85rem' }} to="/forgot-password">Forgot Password?</Link>
+            </div>
+            <input id="login-password" className="input" name="password" type="password" placeholder="Enter your password" autoComplete="current-password" maxLength={128} required />
+          </div>
+          {error && <p style={{ color: 'var(--error)', margin: 0, fontSize: '.9rem' }} role="alert">{error}</p>}
+          <button
+            className="btn btn-primary btn-lg"
+            style={{ width: '100%', justifyContent: 'center' }}
+            type="submit"
+            disabled={pending}
+          >
+            {pending ? 'Signing In...' : 'Sign In'}
+          </button>
+          <p style={{ textAlign: 'center', margin: 0, fontSize: '.9rem' }}>
+            Don&apos;t have an account? <Link className="text-link" to="/register">Create an account</Link>
+          </p>
+        </form>
+      </div>
     </section>
   );
 }
@@ -94,7 +103,7 @@ export function RegisterPage({ auth }) {
   const [mismatch, setMismatch] = useState(false);
   const [pending, setPending] = useState(false);
 
-  if (auth.user) return <SignedInPanel title="Create an account" auth={auth} />;
+  if (auth.user) return <SignedInPanel title="Create Account" auth={auth} />;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -127,47 +136,57 @@ export function RegisterPage({ auth }) {
   }
 
   return (
-    <section className="route-page form-page">
-      <h1>Create an account</h1>
-      <p className="page-description">Register for an Eshop customer account.</p>
-      {auth.status === 'loading' && <p className="page-description" role="status">Checking your session...</p>}
-      <form className="route-panel preview-form" onSubmit={handleSubmit} onChange={() => {
-        setMismatch(false);
-        setError('');
-      }}>
-        <label>
-          Name
-          <input name="name" type="text" autoComplete="name" maxLength={120} required />
-        </label>
-        <label>
-          Email address
-          <input name="email" type="email" autoComplete="email" maxLength={254} required />
-        </label>
-        <label>
-          Password
-          <input name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required />
-        </label>
-        <label>
-          Confirm password
-          <input
-            name="confirmation"
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            maxLength={128}
-            required
-            aria-invalid={mismatch}
-            aria-describedby={mismatch ? 'register-status' : undefined}
-          />
-        </label>
-        <button className="button" type="submit" disabled={pending}>
-          {pending ? 'Creating account...' : 'Create account'}
-        </button>
-        {error && <p className="form-status" role="alert" id="register-status">{error}</p>}
-        <div className="card-actions">
-          <Link className="text-link" to="/login">Back to sign in</Link>
-        </div>
-      </form>
+    <section className="auth-page">
+      <div className="auth-card fade-up">
+        <h1 style={{ fontSize: '1.8rem', fontWeight: 800, marginBottom: '8px' }}>Create Account</h1>
+        <p>Join our premium shopping platform today.</p>
+        {auth.status === 'loading' && <div className="spinner" role="status" aria-label="Checking your session" />}
+        <form className="stack-lg" onSubmit={handleSubmit} onChange={() => {
+          setMismatch(false);
+          setError('');
+        }}>
+          <div className="form-group">
+            <label className="form-label" htmlFor="reg-name">Full Name</label>
+            <input id="reg-name" className="input" name="name" type="text" placeholder="John Doe" autoComplete="name" maxLength={120} required />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="reg-email">Email Address</label>
+            <input id="reg-email" className="input" name="email" type="email" placeholder="Enter your email" autoComplete="email" maxLength={254} required />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="reg-pass">Password</label>
+            <input id="reg-pass" className="input" name="password" type="password" placeholder="Create a password" autoComplete="new-password" minLength={8} maxLength={128} required />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="reg-confirm">Confirm Password</label>
+            <input
+              id="reg-confirm"
+              className="input"
+              name="confirmation"
+              type="password"
+              placeholder="Confirm your password"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={128}
+              required
+              aria-invalid={mismatch}
+              aria-describedby={mismatch ? 'register-status' : undefined}
+            />
+          </div>
+          {error && <p style={{ color: 'var(--error)', margin: 0, fontSize: '.9rem' }} role="alert" id="register-status">{error}</p>}
+          <button
+            className="btn btn-primary btn-lg"
+            style={{ width: '100%', justifyContent: 'center' }}
+            type="submit"
+            disabled={pending}
+          >
+            {pending ? 'Creating Account...' : 'Sign Up'}
+          </button>
+          <p style={{ textAlign: 'center', margin: 0, fontSize: '.9rem' }}>
+            Already have an account? <Link className="text-link" to="/login">Sign in</Link>
+          </p>
+        </form>
+      </div>
     </section>
   );
 }
