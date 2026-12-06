@@ -6,7 +6,7 @@ const cents = { type: Number, required: true, min: 0, validate: Number.isSafeInt
 const orderItemSchema = new mongoose.Schema({
   productId: { type: String, required: true, maxlength: 64 },
   name: { type: String, required: true, trim: true, maxlength: 120 },
-  image: { type: String, required: true, maxlength: 180 },
+  image: { type: String, required: true, maxlength: 500 },
   price: cents,
   quantity: { type: Number, required: true, min: 1, max: 99, validate: Number.isSafeInteger },
   lineTotal: cents,

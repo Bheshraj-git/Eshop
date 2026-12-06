@@ -14,10 +14,10 @@ const sortOptions = {
   name: { name: 1, _id: 1 },
 };
 const legacyProductIds = {
-  p1: 'studio-headphones',
-  p2: 'slim-smart-watch',
-  p3: 'gaming-keyboard',
-  p4: 'mesh-office-chair',
+  'studio-headphones': 'p1',
+  'slim-smart-watch': 'p2',
+  'gaming-keyboard': 'p3',
+  'mesh-office-chair': 'p4',
 };
 const { MongoNetworkError, MongoOperationTimeoutError, MongoServerSelectionError } = mongoose.mongo;
 
@@ -54,7 +54,12 @@ function toProduct({ _id, name, description, categoryId, price, previousPrice, i
 
 export async function listCategories(_request, response) {
   const categories = await readCatalog(Category.find().sort(featured));
-  response.json(categories.map(({ _id, name, description }) => ({ id: _id, name, description })));
+  response.json(categories.map(({ _id, name, description, image }) => ({
+    id: _id,
+    name,
+    description,
+    image: image ?? null,
+  })));
 }
 
 export async function listProducts(request, response) {

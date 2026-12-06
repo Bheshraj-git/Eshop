@@ -5,6 +5,7 @@ const maxIdLength = 64;
 const catalogId = { type: String, required: true, maxlength: maxIdLength, match: idPattern };
 const position = { type: Number, default: 0, min: 0, validate: Number.isSafeInteger };
 const schemaOptions = { bufferCommands: false, versionKey: false };
+const imagePattern = /^(?:https?:\/\/[^\s"'<>]+|[a-z0-9][a-z0-9._-]*\.(?:avif|jpe?g|png|webp))$/i;
 
 export function isCatalogId(value) {
   return value.length <= maxIdLength && idPattern.test(value);
@@ -14,6 +15,7 @@ const categorySchema = new mongoose.Schema({
   _id: catalogId,
   name: { type: String, required: true, trim: true, maxlength: 120 },
   description: { type: String, required: true, trim: true, maxlength: 1000 },
+  image: { type: String, maxlength: 500, match: imagePattern },
   position,
 }, schemaOptions);
 
@@ -35,8 +37,8 @@ const productSchema = new mongoose.Schema({
   image: {
     type: String,
     required: true,
-    maxlength: 180,
-    match: /^[a-z0-9][a-z0-9._-]*\.(?:avif|jpe?g|png|webp)$/i,
+    maxlength: 500,
+    match: imagePattern,
   },
   rating: { type: Number, default: 4.5, min: 0, max: 5 },
   reviewCount: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },

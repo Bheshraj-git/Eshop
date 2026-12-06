@@ -30,6 +30,9 @@ async function seedCatalog() {
 
   try {
     await Category.bulkWrite(replacements(departments));
+    await Product.deleteMany({
+      _id: { $in: ['studio-headphones', 'slim-smart-watch', 'gaming-keyboard', 'mesh-office-chair'] },
+    });
     await Product.bulkWrite(replacements(sampleProducts));
     console.log('Sample categories and products are ready.');
   } catch {
