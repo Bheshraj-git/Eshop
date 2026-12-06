@@ -45,16 +45,18 @@ export function CatalogPage({ shop, catalog }) {
   }
 
   return (
-    <section className="route-page" aria-labelledby="catalog-title">
-      <div className="catalog-head">
-        <div>
+    <section className="section" aria-labelledby="catalog-title">
+      <div className="container">
+        <div className="page-header">
           <h1 id="catalog-title">All Products</h1>
-          <p className="page-description">Explore our wide range of premium items.</p>
+          <p>Explore our wide range of premium items.</p>
         </div>
+
         <div className="catalog-toolbar">
-          <label className="search-field">
+          <label className="search-box">
             <span className="visually-hidden">Search by name</span>
             <input
+              className="input"
               type="search"
               placeholder="Search by name..."
               maxLength={100}
@@ -62,9 +64,9 @@ export function CatalogPage({ shop, catalog }) {
               onChange={(event) => updateFilter('q', event.target.value)}
             />
           </label>
-          <label>
+          <label className="sort-box">
             <span className="visually-hidden">Sort by</span>
-            <select value={sort} onChange={(event) => updateFilter('sort', event.target.value)}>
+            <select className="select" value={sort} onChange={(event) => updateFilter('sort', event.target.value)}>
               <option value="">Sort by: Newest</option>
               <option value="price-low">Price: Low to High</option>
               <option value="price-high">Price: High to Low</option>
@@ -74,85 +76,105 @@ export function CatalogPage({ shop, catalog }) {
           </label>
           <button
             type="button"
-            className="button button-secondary"
+            className="btn btn-secondary"
             aria-expanded={filtersOpen}
             onClick={() => setFiltersOpen((open) => !open)}
           >
             Filters
           </button>
         </div>
-      </div>
 
-      <div className={filtersOpen ? 'catalog-layout' : 'catalog-layout catalog-layout-full'}>
-        {filtersOpen && (
-          <aside className="route-panel catalog-sidebar" aria-label="Product filters">
-            <h2>Filters</h2>
-            <form className="catalog-filters" onSubmit={(event) => event.preventDefault()}>
-              <label>
-                Category
-                <select value={category} onChange={(event) => updateFilter('category', event.target.value)}>
-                  <option value="">All Categories</option>
-                  {category && !departments.some(({ id }) => id === category) && <option value={category}>Unknown category</option>}
-                  {departments.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                </select>
-              </label>
-              <div className="price-range">
-                <span>Price range</span>
-                <div className="price-inputs">
-                  <label>
-                    <span className="visually-hidden">Min price ($)</span>
-                    <input
-                      placeholder="Min"
-                      inputMode="decimal"
-                      value={min}
-                      aria-invalid={invalidPrice}
-                      aria-describedby={invalidPrice ? 'catalog-results' : undefined}
-                      onChange={(event) => updateFilter('min', event.target.value)}
-                    />
+        <div className="catalog-body">
+          {filtersOpen && (
+            <aside className="filter-panel" aria-label="Product filters">
+              <h2 className="filter-title">Filters</h2>
+              <form onSubmit={(event) => event.preventDefault()}>
+                <div className="filter-group">
+                  <label className="filter-group-label" htmlFor="filter-category" style={{ display: 'block' }}>
+                    Category
                   </label>
-                  <label>
-                    <span className="visually-hidden">Max price ($)</span>
-                    <input
-                      placeholder="Max"
-                      inputMode="decimal"
-                      value={max}
-                      aria-invalid={invalidPrice}
-                      aria-describedby={invalidPrice ? 'catalog-results' : undefined}
-                      onChange={(event) => updateFilter('max', event.target.value)}
-                    />
-                  </label>
+                  <select
+                    id="filter-category"
+                    className="select"
+                    value={category}
+                    onChange={(event) => updateFilter('category', event.target.value)}
+                  >
+                    <option value="">All Categories</option>
+                    {category && !departments.some(({ id }) => id === category) && (
+                      <option value={category}>Unknown category</option>
+                    )}
+                    {departments.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                  </select>
                 </div>
-              </div>
-              <button className="button button-secondary" type="button" onClick={() => setParams({})}>Reset Filters</button>
-            </form>
-          </aside>
-        )}
 
-        <div>
-          {categories.status === 'error' && <CatalogFeedback request={categories} label="categories" />}
-          {invalidPrice ? (
-            <p className="page-description" role="status" id="catalog-results">
-              Enter a valid price range. Maximum price must be at least the minimum.
-            </p>
-          ) : (
-            <>
-              <CatalogFeedback
-                request={productRequest}
-                label="products"
-                empty={!matches.length && (filterPath ? 'No products match your filters.' : 'No products yet.')}
-              />
-              {matches.length > 0 && (
-                <>
-                  <p className="page-description" role="status">
-                    {matches.length} {matches.length === 1 ? 'product' : 'products'} found.
-                  </p>
-                  <ul className="product-grid">
-                    {matches.map((product) => <ProductCard key={product.id} product={product} shop={shop} />)}
-                  </ul>
-                </>
-              )}
-            </>
+                <div className="filter-group">
+                  <span className="filter-group-label" style={{ display: 'block' }}>Price Range</span>
+                  <div className="two-col-inputs">
+                    <label>
+                      <span className="visually-hidden">Min price ($)</span>
+                      <input
+                        className="input"
+                        placeholder="Min"
+                        inputMode="decimal"
+                        value={min}
+                        aria-invalid={invalidPrice}
+                        aria-describedby={invalidPrice ? 'catalog-results' : undefined}
+                        onChange={(event) => updateFilter('min', event.target.value)}
+                      />
+                    </label>
+                    <label>
+                      <span className="visually-hidden">Max price ($)</span>
+                      <input
+                        className="input"
+                        placeholder="Max"
+                        inputMode="decimal"
+                        value={max}
+                        aria-invalid={invalidPrice}
+                        aria-describedby={invalidPrice ? 'catalog-results' : undefined}
+                        onChange={(event) => updateFilter('max', event.target.value)}
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <button
+                  className="btn btn-secondary"
+                  style={{ width: '100%', justifyContent: 'center' }}
+                  type="button"
+                  onClick={() => setParams({})}
+                >
+                  Reset Filters
+                </button>
+              </form>
+            </aside>
           )}
+
+          <div className="catalog-results">
+            {categories.status === 'error' && <CatalogFeedback request={categories} label="categories" />}
+            {invalidPrice ? (
+              <p style={{ color: 'var(--error)' }} role="status" id="catalog-results">
+                Enter a valid price range. Maximum price must be at least the minimum.
+              </p>
+            ) : (
+              <>
+                <CatalogFeedback
+                  request={productRequest}
+                  label="products"
+                  empty={!matches.length && (filterPath ? 'No products match your filters.' : 'No products yet.')}
+                />
+                {matches.length > 0 && (
+                  <>
+                    <p style={{ color: 'var(--text-muted)', marginBottom: '16px', fontSize: '.9rem' }} role="status">
+                      {matches.length} {matches.length === 1 ? 'product' : 'products'} found.
+                    </p>
+                    <div className="grid-4">
+                      {matches.map((product) => <ProductCard key={product.id} product={product} shop={shop} />)}
+                    </div>
+                  </>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
     </section>
@@ -161,11 +183,15 @@ export function CatalogPage({ shop, catalog }) {
 
 export function CategoriesPage({ catalog }) {
   return (
-    <section className="route-page" aria-labelledby="departments-title">
-      <h1 id="departments-title">Categories</h1>
-      <p className="page-description">Choose a category to open its products.</p>
-      <CatalogFeedback request={catalog.categories} label="categories" empty={!catalog.departments.length && 'No categories yet.'} />
-      {catalog.departments.length > 0 && <CategoryGrid departments={catalog.departments} />}
+    <section className="section" aria-labelledby="departments-title">
+      <div className="container">
+        <div className="page-header">
+          <h1 id="departments-title">Categories</h1>
+          <p>Choose a category to open its products.</p>
+        </div>
+        <CatalogFeedback request={catalog.categories} label="categories" empty={!catalog.departments.length && 'No categories yet.'} />
+        {catalog.departments.length > 0 && <CategoryGrid departments={catalog.departments} />}
+      </div>
     </section>
   );
 }
@@ -181,74 +207,105 @@ export function ProductPage({ shop, catalog }) {
   }, [title]);
 
   if (request.data) {
-    return <ProductDetails key={id} product={displayProduct(request.data, catalog.categoryNames)} shop={shop} />;
+    const current = displayProduct(request.data, catalog.categoryNames);
+    const similar = catalog.products.filter((item) => item.id !== current.id);
+    return <ProductDetails key={id} product={current} similar={similar} shop={shop} />;
   }
 
   return (
-    <section className="route-page">
-      <h1>{title}</h1>
-      {missing ? (
-        <>
-          <p className="page-description">This product could not be found in the catalog.</p>
-          <Link className="button button-gradient" to="/products">Browse products</Link>
-        </>
-      ) : <CatalogFeedback request={request} label="product details" />}
+    <section className="section">
+      <div className="container">
+        <div className="page-header">
+          <h1>{title}</h1>
+        </div>
+        {missing ? (
+          <div className="card" style={{ padding: '32px' }}>
+            <p style={{ color: 'var(--text-muted)', marginBottom: '20px' }}>
+              This product could not be found in the catalog.
+            </p>
+            <Link className="btn btn-primary" to="/products">Browse products</Link>
+          </div>
+        ) : <CatalogFeedback request={request} label="product details" />}
+      </div>
     </section>
   );
 }
 
-function ProductDetails({ product, shop }) {
+function ProductDetails({ product, similar = [], shop }) {
   const [quantity, setQuantity] = useState(1);
   const available = MAX_QUANTITY - (shop.cart[product.id] ?? 0);
   const selected = Math.min(quantity, Math.max(available, 1));
   const discount = discountPercent(product);
 
   return (
-    <section className="route-page">
-      <nav className="breadcrumbs" aria-label="Product breadcrumb">
-        <Link to="/">Home</Link>
-        <span aria-hidden="true">/</span>
-        <Link to={`/products?category=${product.categoryId}`}>{product.category}</Link>
-        <span aria-hidden="true">/</span>
-        <span>{product.name}</span>
-      </nav>
-      <div className="product-detail">
-        <div className="product-media detail-media">
-          <img src={product.imageUrl} alt={product.name} width="640" height="640" />
-          {discount > 0 && <span className="discount-pill">-{discount}% OFF</span>}
-        </div>
-        <div className="route-panel detail-copy">
-          <p className="product-category uppercase">{product.category}</p>
-          <h1>{product.name}</h1>
-          <div className="detail-meta">
-            <span className="product-rating">
-              <span className="star-glyph" aria-hidden="true">★</span> {product.rating.toFixed(1)} ({product.reviewCount} reviews)
+    <section className="section">
+      <div className="container">
+        <nav aria-label="Product breadcrumb" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', color: 'var(--text-muted)', marginBottom: '24px', fontSize: '.9rem' }}>
+          <Link className="text-link" to="/">Home</Link>
+          <span aria-hidden="true">/</span>
+          <Link className="text-link" to={`/products?category=${product.categoryId}`}>{product.category}</Link>
+          <span aria-hidden="true">/</span>
+          <span>{product.name}</span>
+        </nav>
+
+        <div className="detail-grid fade-in">
+          <div className="detail-img-card">
+            <img src={product.imageUrl} alt={product.name} width="640" height="640" />
+            {discount > 0 && <span className="badge-sale">-{discount}% OFF</span>}
+          </div>
+
+          <div className="card" style={{ padding: '32px' }}>
+            <span className="badge badge-primary" style={{ marginBottom: '12px', textTransform: 'uppercase' }}>
+              {product.category}
             </span>
-            <span className="stock-pill">In Stock ({product.stock})</span>
+            <h1 style={{ fontSize: 'clamp(1.6rem, 3vw, 2.2rem)', marginBottom: '14px' }}>{product.name}</h1>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '14px', marginBottom: '20px' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '.92rem' }}>
+                <span className="stars" aria-hidden="true">★</span>
+                <strong style={{ color: 'var(--text)' }}>{product.rating.toFixed(1)}</strong> ({product.reviewCount} reviews)
+              </span>
+              <span className="badge badge-success">In Stock ({product.stock})</span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', marginBottom: '20px' }}>
+              <ProductPrice product={product} />
+              <span style={{ color: 'var(--text-muted)', fontSize: '.85rem' }}>Tax included</span>
+            </div>
+
+            <p style={{ color: 'var(--text-muted)', marginBottom: '28px', lineHeight: 1.7 }}>{product.description}</p>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
+              <QuantityPicker product={product} quantity={selected} onChange={setQuantity} max={available} />
+              <button
+                type="button"
+                className="btn btn-primary btn-lg"
+                aria-disabled={available === 0}
+                onClick={() => { if (available > 0) shop.addToCart(product, selected); }}
+              >
+                {available > 0 ? 'Add to Cart' : 'Cart limit reached'}
+              </button>
+              <SaveButton product={product} shop={shop} />
+            </div>
+
+            <div className="divider" />
+
+            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px', color: 'var(--text-muted)', fontSize: '.9rem' }}>
+              <li>✓ Free shipping worldwide on orders above $100</li>
+              <li>✓ 30 days return or refund guarantee</li>
+              <li>✓ 2 years full warranty coverage</li>
+            </ul>
           </div>
-          <div className="detail-price-row">
-            <ProductPrice product={product} />
-            <span className="tax-note">Tax included</span>
-          </div>
-          <p className="page-description">{product.description}</p>
-          <div className="card-actions">
-            <QuantityPicker product={product} quantity={selected} onChange={setQuantity} max={available} />
-            <button
-              type="button"
-              className="button button-gradient"
-              aria-disabled={available === 0}
-              onClick={() => { if (available > 0) shop.addToCart(product, selected); }}
-            >
-              {available > 0 ? 'Add to Cart' : 'Cart limit reached'}
-            </button>
-            <SaveButton product={product} shop={shop} />
-          </div>
-          <ul className="detail-perks">
-            <li>Free shipping worldwide on orders above $100</li>
-            <li>30 days return or refund guarantee</li>
-            <li>2 years full warranty coverage</li>
-          </ul>
         </div>
+
+        {similar.length > 0 && (
+          <div style={{ marginTop: '64px', borderTop: '1px solid var(--glass-border)', paddingTop: '48px' }}>
+            <h2 className="section-title">Similar Products</h2>
+            <div className="grid-4" style={{ marginTop: '28px' }}>
+              {similar.map((item) => <ProductCard key={item.id} product={item} shop={shop} />)}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -256,10 +313,16 @@ function ProductDetails({ product, shop }) {
 
 export function MissingPage() {
   return (
-    <section className="route-page">
-      <h1>Page not found</h1>
-      <p className="page-description">Check the address or return to the storefront.</p>
-      <Link className="button button-gradient" to="/">Back to home</Link>
+    <section className="section">
+      <div className="container">
+        <div className="card" style={{ padding: '48px', maxWidth: '520px', margin: '0 auto', textAlign: 'center' }}>
+          <h1 style={{ fontSize: '2rem', marginBottom: '12px' }}>Page not found</h1>
+          <p style={{ color: 'var(--text-muted)', marginBottom: '24px' }}>
+            Check the address or return to the storefront.
+          </p>
+          <Link className="btn btn-primary" to="/">Back to home</Link>
+        </div>
+      </div>
     </section>
   );
 }
