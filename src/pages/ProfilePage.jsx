@@ -31,16 +31,28 @@ export function ProfilePage({ auth }) {
   }, [auth.user]);
 
   if (auth.status === 'loading') {
-    return <section className="route-page"><h1>My Profile</h1><p role="status">Loading account...</p></section>;
+    return (
+      <section className="section">
+        <div className="container">
+          <div className="spinner" role="status" aria-label="Loading account" />
+        </div>
+      </section>
+    );
   }
 
   if (!auth.user) {
     return (
-      <section className="route-page">
-        <h1>My Profile</h1>
-        <div className="route-panel empty-state">
-          <p>Sign in to view your profile and order history.</p>
-          <Link className="button button-gradient" to="/login">Sign in</Link>
+      <section className="section">
+        <div className="container">
+          <div className="page-header">
+            <h1>My Profile</h1>
+          </div>
+          <div className="card" style={{ padding: '40px', textAlign: 'center' }}>
+            <p style={{ color: 'var(--text-muted)', marginBottom: '20px' }}>
+              Sign in to view your profile and order history.
+            </p>
+            <Link className="btn btn-primary" to="/login">Sign in</Link>
+          </div>
         </div>
       </section>
     );
@@ -72,56 +84,84 @@ export function ProfilePage({ auth }) {
   }
 
   return (
-    <section className="route-page">
-      <h1>My Profile</h1>
-      <p className="page-description">Manage your account settings and review your orders.</p>
-      <div className="profile-layout">
-        <form className="route-panel preview-form" onSubmit={handleProfileSave}>
-          <h2>Account Settings</h2>
-          <label>
-            Full Name
-            <input type="text" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required />
-          </label>
-          <label>
-            Email Address
-            <input type="email" value={auth.user.email} disabled />
-          </label>
-          <div className="card-actions">
-            <button className="button button-gradient" type="submit" disabled={saving}>
-              {saving ? 'Saving...' : 'Save Changes'}
-            </button>
-            <button className="button button-secondary" type="button" onClick={() => auth.signOut().catch(() => {})}>
-              Sign out
-            </button>
-          </div>
-          {profileMessage && <p className="form-status" role="status">{profileMessage}</p>}
-        </form>
+    <section className="section">
+      <div className="container">
+        <div className="page-header">
+          <h1>My Profile</h1>
+          <p>Manage your account settings and review your orders.</p>
+        </div>
 
-        <div className="route-panel">
-          <h2>Order History</h2>
-          {ordersStatus === 'loading' && <p role="status">Loading orders...</p>}
-          {ordersStatus === 'error' && <p role="alert">Could not load your orders.</p>}
-          {ordersStatus === 'ready' && orders.length === 0 && (
-            <p className="page-description">You have not placed any orders yet.</p>
-          )}
-          {orders.length > 0 && (
-            <ul className="order-history-list">
-              {orders.map((order) => (
-                <li key={order.id} className="order-history-item">
-                  <div>
-                    <strong>{order.orderNumber}</strong>
-                    <p className="page-description">
-                      {new Date(order.createdAt).toLocaleDateString()} · {order.status} · {order.items.length} item(s)
-                    </p>
-                  </div>
-                  <div className="card-actions">
-                    <strong>{formatPrice(order.total)}</strong>
-                    <Link className="button button-secondary" to={`/invoice/${order.id}`}>Invoice</Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+        <div className="grid-2 fade-in">
+          <form className="card stack-lg" style={{ padding: '32px' }} onSubmit={handleProfileSave}>
+            <h2 style={{ fontSize: '1.25rem' }}>Account Settings</h2>
+            <div className="form-group">
+              <label className="form-label" htmlFor="prof-name">Full Name</label>
+              <input
+                id="prof-name"
+                className="input"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={120}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="prof-email">Email Address</label>
+              <input id="prof-email" className="input" type="email" value={auth.user.email} disabled />
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+              <button className="btn btn-primary" type="submit" disabled={saving}>
+                {saving ? 'Saving...' : 'Save Changes'}
+              </button>
+              <button className="btn btn-secondary" type="button" onClick={() => auth.signOut().catch(() => {})}>
+                Sign out
+              </button>
+            </div>
+            {profileMessage && (
+              <p style={{ color: 'var(--primary-light)', fontSize: '.9rem' }} role="status">{profileMessage}</p>
+            )}
+          </form>
+
+          <div className="card" style={{ padding: '32px' }}>
+            <h2 style={{ fontSize: '1.25rem', marginBottom: '20px' }}>Order History</h2>
+            {ordersStatus === 'loading' && <div className="spinner" role="status" aria-label="Loading orders" />}
+            {ordersStatus === 'error' && <p style={{ color: 'var(--error)' }} role="alert">Could not load your orders.</p>}
+            {ordersStatus === 'ready' && orders.length === 0 && (
+              <p style={{ color: 'var(--text-muted)' }}>You have not placed any orders yet.</p>
+            )}
+            {orders.length > 0 && (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Order</th>
+                      <th>Status</th>
+                      <th>Total</th>
+                      <th>Invoice</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {orders.map((order) => (
+                      <tr key={order.id}>
+                        <td>
+                          <strong>{order.orderNumber}</strong>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '.8rem' }}>
+                            {new Date(order.createdAt).toLocaleDateString()}
+                          </div>
+                        </td>
+                        <td><span className="badge badge-primary">{order.status}</span></td>
+                        <td style={{ fontWeight: 700, color: 'var(--primary-light)' }}>{formatPrice(order.total)}</td>
+                        <td>
+                          <Link className="btn btn-outline btn-sm" to={`/invoice/${order.id}`}>Invoice</Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>
@@ -156,79 +196,114 @@ export function InvoicePage({ auth }) {
 
   if (!auth.user) {
     return (
-      <section className="route-page">
-        <h1>Invoice</h1>
-        <div className="route-panel empty-state">
-          <p>Sign in to view your invoice.</p>
-          <Link className="button button-gradient" to="/login">Sign in</Link>
+      <section className="section">
+        <div className="container">
+          <div className="card" style={{ padding: '40px', maxWidth: '520px', margin: '0 auto', textAlign: 'center' }}>
+            <h1 style={{ fontSize: '1.6rem', marginBottom: '12px' }}>Invoice</h1>
+            <p style={{ color: 'var(--text-muted)', marginBottom: '20px' }}>Sign in to view your invoice.</p>
+            <Link className="btn btn-primary" to="/login">Sign in</Link>
+          </div>
         </div>
       </section>
     );
   }
 
   return (
-    <section className="route-page">
-      <div className="section-header">
-        <div>
-          <h1>Invoice</h1>
-          {order && <p className="page-description">{order.orderNumber} · {new Date(order.createdAt).toLocaleDateString()}</p>}
-        </div>
-        {order && (
-          <button className="button button-gradient no-print" type="button" onClick={() => window.print()}>
-            Print Invoice
-          </button>
+    <section className="section">
+      <div className="container">
+        {status === 'loading' && <div className="spinner" role="status" aria-label="Loading invoice" />}
+        {status === 'error' && (
+          <div className="card" style={{ padding: '32px', maxWidth: '800px', margin: '0 auto' }}>
+            <p style={{ color: 'var(--error)' }} role="alert">Could not load this invoice.</p>
+          </div>
         )}
-      </div>
-
-      {status === 'loading' && <p role="status">Loading invoice...</p>}
-      {status === 'error' && <p role="alert">Could not load this invoice.</p>}
-      {order && (
-        <div className="route-panel invoice-panel">
-          <div className="invoice-meta">
-            <div>
-              <h2>Billed To</h2>
-              <p>{order.shipping.fullName}</p>
-              <p>{order.shipping.address}</p>
-              <p>{order.shipping.city}, {order.shipping.postalCode}</p>
-              <p>{order.shipping.phone}</p>
+        {order && (
+          <div className="invoice-page card fade-in">
+            <div className="invoice-header" style={{ flexWrap: 'wrap', gap: '16px' }}>
+              <div>
+                <span className="navbar-brand gradient-text">E-Shop</span>
+                <h1 style={{ fontSize: '1.6rem', marginTop: '8px' }}>Invoice #{order.orderNumber}</h1>
+                <p style={{ color: 'var(--text-muted)', fontSize: '.9rem' }}>
+                  Issued {new Date(order.createdAt).toLocaleDateString()}
+                </p>
+              </div>
+              <button className="btn btn-primary no-print" type="button" onClick={() => window.print()}>
+                Print Invoice
+              </button>
             </div>
-            <div>
-              <h2>Order Status</h2>
-              <p>{order.status}</p>
-              <p>Payment: {order.paymentMethod === 'card' ? 'Credit Card' : 'Cash on Delivery'}</p>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '24px', marginBottom: '32px' }}>
+              <div>
+                <h2 style={{ fontSize: '.85rem', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '8px' }}>
+                  Billed To
+                </h2>
+                <p style={{ fontWeight: 600 }}>{order.shipping.fullName}</p>
+                <p style={{ color: 'var(--text-muted)', fontSize: '.92rem' }}>{order.shipping.address}</p>
+                <p style={{ color: 'var(--text-muted)', fontSize: '.92rem' }}>
+                  {order.shipping.city}, {order.shipping.postalCode}
+                </p>
+                <p style={{ color: 'var(--text-muted)', fontSize: '.92rem' }}>{order.shipping.phone}</p>
+              </div>
+              <div>
+                <h2 style={{ fontSize: '.85rem', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '8px' }}>
+                  Order Details
+                </h2>
+                <p><span className="badge badge-success">{order.status}</span></p>
+                <p style={{ color: 'var(--text-muted)', fontSize: '.92rem', marginTop: '8px' }}>
+                  Payment: {order.paymentMethod === 'card' ? 'Credit Card' : 'Cash on Delivery'}
+                </p>
+              </div>
+            </div>
+
+            <div className="table-wrap" style={{ marginBottom: '28px' }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Unit Price</th>
+                    <th>Qty</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {order.items.map((item) => (
+                    <tr key={item.productId}>
+                      <td>{item.name}</td>
+                      <td>{formatPrice(item.price)}</td>
+                      <td>{item.quantity}</td>
+                      <td style={{ fontWeight: 700 }}>{formatPrice(item.lineTotal)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{ maxWidth: '300px', marginLeft: 'auto' }}>
+              <div className="summary-row">
+                <span>Subtotal</span>
+                <span>{formatPrice(order.subtotal)}</span>
+              </div>
+              <div className="summary-row">
+                <span>TVA (20%)</span>
+                <span>{formatPrice(order.tax)}</span>
+              </div>
+              <div className="summary-row">
+                <span>Shipping</span>
+                <span>{order.shippingCost === 0 ? 'Free' : formatPrice(order.shippingCost)}</span>
+              </div>
+              <div className="divider" />
+              <div className="summary-total">
+                <span>Total</span>
+                <span style={{ color: 'var(--primary-light)' }}>{formatPrice(order.total)}</span>
+              </div>
+            </div>
+
+            <div className="no-print" style={{ marginTop: '28px' }}>
+              <Link className="text-link" to="/profile">← Back to Profile</Link>
             </div>
           </div>
-
-          <table className="store-table">
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th>Unit Price</th>
-                <th>Qty</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {order.items.map((item) => (
-                <tr key={item.productId}>
-                  <td>{item.name}</td>
-                  <td>{formatPrice(item.price)}</td>
-                  <td>{item.quantity}</td>
-                  <td>{formatPrice(item.lineTotal)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <dl className="summary-list invoice-totals">
-            <div><dt>Subtotal</dt><dd>{formatPrice(order.subtotal)}</dd></div>
-            <div><dt>TVA (20%)</dt><dd>{formatPrice(order.tax)}</dd></div>
-            <div><dt>Shipping</dt><dd>{order.shippingCost === 0 ? 'Free' : formatPrice(order.shippingCost)}</dd></div>
-            <div className="summary-total"><dt>Total</dt><dd>{formatPrice(order.total)}</dd></div>
-          </dl>
-          <Link className="text-link no-print" to="/profile">Back to Profile</Link>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }

@@ -17,12 +17,17 @@ const adminSections = [
 
 export default function AdminPage({ auth, catalog }) {
   const { section = 'overview' } = useParams();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [overview, setOverview] = useState(null);
   const [orders, setOrders] = useState([]);
   const [users, setUsers] = useState([]);
   const [status, setStatus] = useState('idle');
   const [feedback, setFeedback] = useState('');
   const [creating, setCreating] = useState(false);
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [section]);
 
   useEffect(() => {
     if (auth.user?.role !== 'admin') return undefined;
@@ -47,16 +52,26 @@ export default function AdminPage({ auth, catalog }) {
   }, [auth.user?.role]);
 
   if (auth.status === 'loading') {
-    return <section className="route-page"><h1>Admin</h1><p role="status">Checking permissions...</p></section>;
+    return (
+      <section className="section">
+        <div className="container">
+          <div className="spinner" role="status" aria-label="Checking permissions" />
+        </div>
+      </section>
+    );
   }
 
   if (!auth.user || auth.user.role !== 'admin') {
     return (
-      <section className="route-page">
-        <h1>Admin</h1>
-        <div className="route-panel empty-state">
-          <p>Administrator access is required to view this area.</p>
-          <Link className="button button-gradient" to="/">Back to Storefront</Link>
+      <section className="section">
+        <div className="container">
+          <div className="card" style={{ padding: '48px', maxWidth: '520px', margin: '0 auto', textAlign: 'center' }}>
+            <h1 style={{ fontSize: '1.8rem', marginBottom: '12px' }}>Admin</h1>
+            <p style={{ color: 'var(--text-muted)', marginBottom: '24px' }}>
+              Administrator access is required to view this area.
+            </p>
+            <Link className="btn btn-primary" to="/">Back to Storefront</Link>
+          </div>
         </div>
       </section>
     );
@@ -133,158 +148,276 @@ export default function AdminPage({ auth, catalog }) {
   }
 
   return (
-    <section className="route-page">
-      <h1>Admin Dashboard</h1>
-      <p className="page-description">Storefront management for E-Shop.</p>
-      <div className="admin-layout">
-        <nav className="route-panel admin-sidebar" aria-label="Admin navigation">
+    <div className="admin-layout">
+      <aside className={sidebarOpen ? 'sidebar open' : 'sidebar'} aria-label="Admin navigation">
+        <div className="sidebar-logo gradient-text">Admin Panel</div>
+        <ul className="sidebar-nav">
           {adminSections.map(({ key, label, path }) => (
-            <NavLink key={key} to={path} end={key === 'overview'}>{label}</NavLink>
+            <li key={key}>
+              <NavLink to={path} end={key === 'overview'}>{label}</NavLink>
+            </li>
           ))}
-        </nav>
+        </ul>
+      </aside>
 
-        <div className="admin-content">
-          {status === 'loading' && <p role="status">Loading admin data...</p>}
-          {feedback && <p className="form-status" role="status">{feedback}</p>}
+      <div className="admin-content">
+        <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+          <div>
+            <h1>Admin Dashboard</h1>
+            <p>Storefront management for E-Shop.</p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm hamburger"
+            onClick={() => setSidebarOpen((open) => !open)}
+          >
+            {sidebarOpen ? 'Close Menu' : 'Admin Menu'}
+          </button>
+        </div>
 
-          {section === 'overview' && overview && (
-            <>
-              <div className="admin-kpis">
-                <div className="route-panel"><span>Total Revenue</span><strong>{formatPrice(overview.metrics.totalRevenue)}</strong></div>
-                <div className="route-panel"><span>Orders</span><strong>{overview.metrics.orderCount}</strong></div>
-                <div className="route-panel"><span>Products</span><strong>{overview.metrics.productCount}</strong></div>
-                <div className="route-panel"><span>Customers</span><strong>{overview.metrics.userCount}</strong></div>
-              </div>
-              <div className="route-panel">
-                <h2>Recent Orders</h2>
-                <ul className="order-history-list">
-                  {overview.recentOrders.map((order) => (
-                    <li key={order.id} className="order-history-item">
-                      <span>{order.orderNumber} · {order.status}</span>
-                      <strong>{formatPrice(order.total)}</strong>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </>
-          )}
+        {status === 'loading' && <div className="spinner" role="status" aria-label="Loading admin data" />}
+        {feedback && (
+          <div className="card" style={{ padding: '14px 20px', marginBottom: '20px', color: 'var(--primary-light)' }} role="status">
+            {feedback}
+          </div>
+        )}
 
-          {section === 'products' && (
-            <>
-              <form className="route-panel preview-form" onSubmit={handleCreateProduct}>
-                <h2>Add Product</h2>
-                <div className="two-col-fields">
-                  <label>Product ID (slug)<input name="id" type="text" placeholder="usb-c-hub" required /></label>
-                  <label>Name<input name="name" type="text" placeholder="USB-C Pro Hub" required /></label>
+        {section === 'overview' && overview && (
+          <div className="stack-lg fade-in">
+            <div className="grid-4">
+              <div className="stat-card">
+                <div className="stat-icon" style={{ background: '#6c63ff26', color: 'var(--primary-light)' }}>$</div>
+                <div>
+                  <div className="value">{formatPrice(overview.metrics.totalRevenue)}</div>
+                  <div className="label">Total Revenue</div>
                 </div>
-                <div className="two-col-fields">
-                  <label>
-                    Category
-                    <select name="categoryId" required>
-                      {catalog.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                    </select>
-                  </label>
-                  <label>Image filename<input name="image" type="text" defaultValue="studio-headphones.jpg" required /></label>
-                </div>
-                <div className="two-col-fields">
-                  <label>Price ($)<input name="price" type="number" step="0.01" min="0" required /></label>
-                  <label>Previous Price ($ optional)<input name="previousPrice" type="number" step="0.01" min="0" /></label>
-                </div>
-                <label>Stock<input name="stock" type="number" min="0" defaultValue="25" required /></label>
-                <label>Description<textarea name="description" rows="2" required /></label>
-                <button className="button button-gradient" type="submit" disabled={creating}>
-                  {creating ? 'Adding...' : 'Add Product'}
-                </button>
-              </form>
-              <div className="route-panel table-wrap">
-                <h2>Products ({catalog.products.length})</h2>
-                <table className="store-table">
-                  <thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Action</th></tr></thead>
-                  <tbody>
-                    {catalog.products.map((p) => (
-                      <tr key={p.id}>
-                        <td>{p.name}</td>
-                        <td>{p.category}</td>
-                        <td>{formatPrice(p.price)}</td>
-                        <td>{p.stock}</td>
-                        <td>
-                          <button
-                            type="button"
-                            className="button button-secondary"
-                            onClick={() => handleDeleteProduct(p.id, p.name)}
-                          >
-                            Delete
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
               </div>
-            </>
-          )}
-
-          {section === 'categories' && (
-            <div className="route-panel">
-              <h2>Categories ({catalog.departments.length})</h2>
-              <ul className="order-history-list">
-                {catalog.departments.map((c) => (
-                  <li key={c.id} className="order-history-item">
-                    <strong>{c.name}</strong>
-                    <span>{c.description}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="stat-card">
+                <div className="stat-icon" style={{ background: '#43e97b26', color: 'var(--success)' }}>#</div>
+                <div>
+                  <div className="value">{overview.metrics.orderCount}</div>
+                  <div className="label">Orders</div>
+                </div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-icon" style={{ background: '#f7971e26', color: 'var(--warning)' }}>◈</div>
+                <div>
+                  <div className="value">{overview.metrics.productCount}</div>
+                  <div className="label">Products</div>
+                </div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-icon" style={{ background: '#38bdf826', color: 'var(--info)' }}>☺</div>
+                <div>
+                  <div className="value">{overview.metrics.userCount}</div>
+                  <div className="label">Customers</div>
+                </div>
+              </div>
             </div>
-          )}
 
-          {section === 'orders' && (
-            <div className="route-panel">
-              <h2>Orders ({orders.length})</h2>
-              <table className="store-table">
-                <thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead>
+            <div className="card table-wrap">
+              <div style={{ padding: '20px 20px 8px' }}>
+                <h2 style={{ fontSize: '1.15rem' }}>Recent Orders</h2>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Order</th>
+                    <th>Status</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
                 <tbody>
-                  {orders.map((order) => (
+                  {overview.recentOrders.map((order) => (
                     <tr key={order.id}>
                       <td>{order.orderNumber}</td>
-                      <td>{order.shipping.fullName}</td>
-                      <td>{formatPrice(order.total)}</td>
+                      <td><span className="badge badge-primary">{order.status}</span></td>
+                      <td style={{ fontWeight: 700 }}>{formatPrice(order.total)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {section === 'products' && (
+          <div className="stack-lg fade-in">
+            <form className="card stack-lg" style={{ padding: '28px' }} onSubmit={handleCreateProduct}>
+              <h2 style={{ fontSize: '1.25rem' }}>Add Product</h2>
+              <div className="two-col-inputs">
+                <div className="form-group">
+                  <label className="form-label" htmlFor="prod-id">Product ID (slug)</label>
+                  <input id="prod-id" className="input" name="id" type="text" placeholder="usb-c-hub" required />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="prod-name">Name</label>
+                  <input id="prod-name" className="input" name="name" type="text" placeholder="USB-C Pro Hub" required />
+                </div>
+              </div>
+              <div className="two-col-inputs">
+                <div className="form-group">
+                  <label className="form-label" htmlFor="prod-cat">Category</label>
+                  <select id="prod-cat" className="select" name="categoryId" required>
+                    {catalog.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="prod-img">Image URL or filename</label>
+                  <input id="prod-img" className="input" name="image" type="text" defaultValue="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&q=80" required />
+                </div>
+              </div>
+              <div className="two-col-inputs">
+                <div className="form-group">
+                  <label className="form-label" htmlFor="prod-price">Price ($)</label>
+                  <input id="prod-price" className="input" name="price" type="number" step="0.01" min="0" required />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="prod-prev">Previous Price ($ optional)</label>
+                  <input id="prod-prev" className="input" name="previousPrice" type="number" step="0.01" min="0" />
+                </div>
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="prod-stock">Stock</label>
+                <input id="prod-stock" className="input" name="stock" type="number" min="0" defaultValue="25" required />
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="prod-desc">Description</label>
+                <textarea id="prod-desc" className="textarea" name="description" rows="2" required />
+              </div>
+              <button className="btn btn-primary" style={{ alignSelf: 'flex-start' }} type="submit" disabled={creating}>
+                {creating ? 'Adding...' : 'Add Product'}
+              </button>
+            </form>
+
+            <div className="card table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {catalog.products.map((p) => (
+                    <tr key={p.id}>
+                      <td>{p.name}</td>
+                      <td>{p.category}</td>
+                      <td>{formatPrice(p.price)}</td>
+                      <td>{p.stock}</td>
                       <td>
-                        <select value={order.status} onChange={(e) => handleOrderStatus(order.id, e.target.value)}>
-                          {['Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((s) => (
-                            <option key={s} value={s}>{s}</option>
-                          ))}
-                        </select>
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          onClick={() => handleDeleteProduct(p.id, p.name)}
+                        >
+                          Delete
+                        </button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          )}
+          </div>
+        )}
 
-          {section === 'users' && (
-            <div className="route-panel">
-              <h2>Users ({users.length})</h2>
-              <table className="store-table">
-                <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
-                <tbody>
-                  {users.map((u) => (
-                    <tr key={u.id}><td>{u.name}</td><td>{u.email}</td><td>{u.role}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+        {section === 'categories' && (
+          <div className="card table-wrap fade-in">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {catalog.departments.map((c) => (
+                  <tr key={c.id}>
+                    <td><code>{c.id}</code></td>
+                    <td style={{ fontWeight: 600 }}>{c.name}</td>
+                    <td style={{ color: 'var(--text-muted)' }}>{c.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-          {['brands', 'payments', 'reviews', 'coupons', 'settings'].includes(section) && (
-            <div className="route-panel">
-              <h2 style={{ textTransform: 'capitalize' }}>{section}</h2>
-              <p className="page-description">Store configuration and {section} management panel.</p>
-            </div>
-          )}
-        </div>
+        {section === 'orders' && (
+          <div className="card table-wrap fade-in">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((order) => (
+                  <tr key={order.id}>
+                    <td>{order.orderNumber}</td>
+                    <td>{order.shipping.fullName}</td>
+                    <td style={{ fontWeight: 700 }}>{formatPrice(order.total)}</td>
+                    <td>
+                      <select
+                        className="select"
+                        style={{ padding: '6px 10px', width: 'auto' }}
+                        value={order.status}
+                        onChange={(e) => handleOrderStatus(order.id, e.target.value)}
+                      >
+                        {['Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((s) => (
+                          <option key={s} value={s}>{s}</option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {section === 'users' && (
+          <div className="card table-wrap fade-in">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((u) => (
+                  <tr key={u.id}>
+                    <td>{u.name}</td>
+                    <td>{u.email}</td>
+                    <td>
+                      <span className={u.role === 'admin' ? 'badge badge-primary' : 'badge badge-success'}>
+                        {u.role}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {['brands', 'payments', 'reviews', 'coupons', 'settings'].includes(section) && (
+          <div className="card fade-in" style={{ padding: '32px' }}>
+            <h2 style={{ textTransform: 'capitalize', fontSize: '1.25rem', marginBottom: '8px' }}>{section}</h2>
+            <p style={{ color: 'var(--text-muted)' }}>Store configuration and {section} management panel.</p>
+          </div>
+        )}
       </div>
-    </section>
+    </div>
   );
 }
