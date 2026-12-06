@@ -2,15 +2,16 @@ import React from 'react';
 import { Link } from 'react-router';
 import { CatalogFeedback, CategoryGrid, ProductCard } from '../components/CatalogUI.jsx';
 
-const imageRoot = `${import.meta.env.BASE_URL}images/`;
+const heroImageUrl = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&q=80';
 
 const benefits = [
   {
     title: 'Fast & Free Delivery',
     copy: 'Free shipping on all orders over $100. Delivered in 48 hours or less.',
-    tone: 'purple',
+    bg: '#6c63ff26',
+    color: 'var(--primary-light)',
     icon: (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
         <rect x="1" y="3" width="15" height="13" rx="1" />
         <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
         <circle cx="5.5" cy="18.5" r="2.5" />
@@ -21,9 +22,10 @@ const benefits = [
   {
     title: 'Secure Payment',
     copy: 'Your transactions are 100% encrypted and safe with us.',
-    tone: 'green',
+    bg: '#43e97b26',
+    color: 'var(--success)',
     icon: (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
       </svg>
     ),
@@ -31,9 +33,10 @@ const benefits = [
   {
     title: 'Premium Quality',
     copy: 'We source only the best products from top global brands.',
-    tone: 'amber',
+    bg: '#f7971e26',
+    color: 'var(--warning)',
     icon: (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
         <circle cx="12" cy="8" r="7" />
         <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
       </svg>
@@ -42,9 +45,10 @@ const benefits = [
   {
     title: '24/7 Support',
     copy: 'Our customer support team is available round the clock.',
-    tone: 'cyan',
+    bg: '#38bdf826',
+    color: 'var(--info)',
     icon: (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
         <circle cx="12" cy="12" r="10" />
         <polyline points="12 6 12 12 16 14" />
       </svg>
@@ -64,109 +68,148 @@ export default function HomePage({ shop, catalog }) {
 
   return (
     <>
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-copy">
-          <h1 id="hero-title">Discover Premium Tech &amp; Gear.</h1>
-          <p>Upgrade your lifestyle with our curated collection of top-tier electronics, wearables, and accessories. Fast shipping and guaranteed quality.</p>
-          <div className="hero-actions">
-            <Link className="button button-gradient" to="/products">Shop Now <span aria-hidden="true">→</span></Link>
-            <Link className="button button-secondary" to="/categories">Explore Categories</Link>
+      <section className="hero-section" aria-labelledby="hero-title">
+        <div className="container hero-inner">
+          <div className="hero-text fade-up">
+            <h1 id="hero-title">
+              Discover Premium <span className="gradient-text">Tech &amp; Gear.</span>
+            </h1>
+            <p>
+              Upgrade your lifestyle with our curated collection of top-tier electronics, wearables, and accessories. Fast shipping and guaranteed quality.
+            </p>
+            <div className="hero-actions">
+              <Link className="btn btn-primary btn-lg" to="/products">Shop Now <span aria-hidden="true">→</span></Link>
+              <Link className="btn btn-outline btn-lg" to="/categories">Explore Categories</Link>
+            </div>
           </div>
-        </div>
-        <div className="hero-visual">
-          <img
-            className="hero-image"
-            src={`${imageRoot}studio-headphones.jpg`}
-            alt="Premium wireless headphones on a studio stand"
-            width="960"
-            height="960"
-            fetchPriority="high"
-          />
+          <div className="hero-image slide-left">
+            <div className="hero-img-wrap">
+              <img
+                src={heroImageUrl}
+                alt="Hero"
+                width="340"
+                height="340"
+                fetchPriority="high"
+              />
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="home-section" id="categories" aria-labelledby="categories-title" tabIndex={-1}>
-        <div className="section-header">
-          <div>
-            <h2 id="categories-title">Shop by Category</h2>
-            <p className="section-sub">Find exactly what you need quickly.</p>
+      <section className="section" id="categories" aria-labelledby="categories-title" tabIndex={-1}>
+        <div className="container">
+          <div className="section-head-row">
+            <div>
+              <h2 className="section-title" id="categories-title">Shop by Category</h2>
+              <p className="section-sub">Find exactly what you need quickly.</p>
+            </div>
+            <Link className="text-link" to="/categories">All Categories <span aria-hidden="true">→</span></Link>
           </div>
-          <Link className="text-link" to="/categories">All Categories <span aria-hidden="true">→</span></Link>
+          <CatalogFeedback request={categories} label="categories" empty={!departments.length && 'No categories yet.'} />
+          {departments.length > 0 && <CategoryGrid departments={departments} />}
         </div>
-        <CatalogFeedback request={categories} label="categories" empty={!departments.length && 'No categories yet.'} />
-        {departments.length > 0 && <CategoryGrid departments={departments} />}
       </section>
 
-      <section className="home-section" id="featured" aria-labelledby="featured-title" tabIndex={-1}>
-        <div className="section-header">
-          <div>
-            <h2 id="featured-title">Trending Products</h2>
-            <p className="section-sub">Our most popular items this week.</p>
+      <section className="section" style={{ background: 'var(--bg2)' }} id="featured" aria-labelledby="featured-title" tabIndex={-1}>
+        <div className="container">
+          <div className="section-head-row">
+            <div>
+              <h2 className="section-title" id="featured-title">Trending Products</h2>
+              <p className="section-sub">Our most popular items this week.</p>
+            </div>
+            <Link className="text-link" to="/products">View All <span aria-hidden="true">→</span></Link>
           </div>
-          <Link className="text-link" to="/products">View All <span aria-hidden="true">→</span></Link>
+          <CatalogFeedback request={productList} label="trending products" empty={!products.length && 'No products yet.'} />
+          {products.length > 0 && (
+            <div className="grid-4">
+              {products.map((product) => (
+                <ProductCard key={product.id} product={product} shop={shop} titleAs="h3" />
+              ))}
+            </div>
+          )}
         </div>
-        <CatalogFeedback request={productList} label="trending products" empty={!products.length && 'No products yet.'} />
-        {products.length > 0 && (
-          <ul className="product-grid">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} shop={shop} titleAs="h3" />
-            ))}
-          </ul>
-        )}
       </section>
 
       {offers.length > 0 && (
-        <section className="home-section" aria-labelledby="offers-title">
-          <div className="section-header">
-            <div>
-              <h2 id="offers-title">Special Offers &amp; Promotions <span className="promo-mark" aria-hidden="true">%</span></h2>
-              <p className="section-sub">Don&apos;t miss these limited-time deals.</p>
+        <section className="section" aria-labelledby="offers-title">
+          <div className="container">
+            <div className="section-head-row">
+              <div>
+                <h2 className="section-title" id="offers-title">
+                  Special Offers &amp; Promotions <span style={{ color: 'var(--secondary)' }} aria-hidden="true">%</span>
+                </h2>
+                <p className="section-sub">Don&apos;t miss these limited-time deals.</p>
+              </div>
+            </div>
+            <div className="grid-4">
+              {offers.map((product) => (
+                <ProductCard key={product.id} product={product} shop={shop} titleAs="h3" />
+              ))}
             </div>
           </div>
-          <ul className="product-grid offers-grid">
-            {offers.map((product) => (
-              <ProductCard key={product.id} product={product} shop={shop} titleAs="h3" />
-            ))}
-          </ul>
         </section>
       )}
 
-      <section className="home-section" aria-labelledby="guide-title">
-        <div className="section-header centered">
-          <h2 id="guide-title">Why Choose E-Shop?</h2>
-          <p className="section-sub">We deliver an unmatched premium shopping experience.</p>
+      <section className="section" style={{ background: 'var(--bg2)' }} aria-labelledby="guide-title">
+        <div className="container">
+          <div className="section-head-center">
+            <h2 className="section-title" id="guide-title">Why Choose E-Shop?</h2>
+            <p className="section-sub">We deliver an unmatched premium shopping experience.</p>
+          </div>
+          <div className="grid-4">
+            {benefits.map(({ title, copy, bg, color, icon }) => (
+              <div key={title} className="card" style={{ padding: '28px' }}>
+                <div className="stat-icon" style={{ background: bg, color, marginBottom: '18px' }}>
+                  {icon}
+                </div>
+                <h3 style={{ fontSize: '1.1rem', marginBottom: '8px' }}>{title}</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '.92rem' }}>{copy}</p>
+              </div>
+            ))}
+          </div>
         </div>
-        <ul className="benefit-grid">
-          {benefits.map(({ title, copy, tone, icon }) => (
-            <li key={title} className="benefit-card">
-              <span className={`benefit-icon tone-${tone}`}>{icon}</span>
-              <h3>{title}</h3>
-              <p>{copy}</p>
-            </li>
-          ))}
-        </ul>
       </section>
 
-      <section className="home-section" aria-labelledby="customer-title">
-        <div className="section-header centered">
-          <h2 id="customer-title">What Our Customers Say</h2>
-          <p className="section-sub">Trusted by thousands of happy shoppers.</p>
-        </div>
-        <ul className="testimonial-grid">
-          {testimonials.map(({ id, initials, name, role, quote }) => (
-            <li key={id} className="testimonial-card">
-              <p className="stars" aria-label="5 out of 5 stars">★★★★★</p>
-              <blockquote>&ldquo;{quote}&rdquo;</blockquote>
-              <div className="testimonial-author">
-                <span className="avatar-badge" aria-hidden="true">{initials}</span>
-                <div>
-                  <strong>{name}</strong>
-                  <span>{role}</span>
+      <section className="section" aria-labelledby="customer-title">
+        <div className="container">
+          <div className="section-head-center">
+            <h2 className="section-title" id="customer-title">What Our Customers Say</h2>
+            <p className="section-sub">Trusted by thousands of happy shoppers.</p>
+          </div>
+          <div className="grid-3">
+            {testimonials.map(({ id, initials, name, role, quote }) => (
+              <div key={id} className="card" style={{ padding: '28px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="stars" aria-label="5 out of 5 stars">★★★★★</div>
+                <blockquote style={{ color: 'var(--text-muted)', fontSize: '.95rem', flex: 1 }}>
+                  &ldquo;{quote}&rdquo;
+                </blockquote>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '50%',
+                      background: 'linear-gradient(135deg, var(--primary), var(--primary-dark))',
+                      color: '#fff',
+                      fontWeight: 700,
+                      fontSize: '.85rem',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {initials}
+                  </span>
+                  <div>
+                    <strong style={{ display: 'block', fontSize: '.95rem' }}>{name}</strong>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '.82rem' }}>{role}</span>
+                  </div>
                 </div>
               </div>
-            </li>
-          ))}
-        </ul>
+            ))}
+          </div>
+        </div>
       </section>
     </>
   );
