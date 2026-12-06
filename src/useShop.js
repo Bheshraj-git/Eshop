@@ -2,16 +2,26 @@ import { useEffect, useState } from 'react';
 
 export const MAX_QUANTITY = 99;
 const storageKey = 'eshop.preview.v1';
+const legacyIdMap = {
+  'studio-headphones': 'p1',
+  'slim-smart-watch': 'p2',
+  'gaming-keyboard': 'p3',
+  'mesh-office-chair': 'p4',
+};
+
+function normalizeId(id) {
+  return legacyIdMap[id] ?? id;
+}
 
 function loadShop() {
   try {
     const saved = JSON.parse(window.localStorage.getItem(storageKey));
     return {
       cart: Object.fromEntries(Object.entries(saved?.cart ?? {}).flatMap(([id, quantity]) => (
-        Number.isInteger(quantity) && quantity > 0 ? [[id, Math.min(quantity, MAX_QUANTITY)]] : []
+        Number.isInteger(quantity) && quantity > 0 ? [[normalizeId(id), Math.min(quantity, MAX_QUANTITY)]] : []
       ))),
       wishlist: Array.isArray(saved?.wishlist)
-        ? [...new Set(saved.wishlist.filter((id) => typeof id === 'string'))]
+        ? [...new Set(saved.wishlist.filter((id) => typeof id === 'string').map(normalizeId))]
         : [],
     };
   } catch {
