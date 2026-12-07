@@ -9,12 +9,13 @@ import PreviewForm, { ContactPage } from './pages/PreviewForms.jsx';
 import { InvoicePage, ProfilePage } from './pages/ProfilePage.jsx';
 import AdminPage from './pages/AdminPages.jsx';
 import { displayProduct, parseCategories, parseProducts, useCatalogRequest } from './data/catalogApi.js';
+import { departments as localDepartments, sampleProducts as localProducts } from '../shared/catalog.js';
 import useAuth from './useAuth.js';
 import useShop from './useShop.js';
 
 export default function App() {
-  const categories = useCatalogRequest('/api/categories', parseCategories);
-  const productList = useCatalogRequest('/api/products', parseProducts);
+  const categories = useCatalogRequest('/api/categories', parseCategories, 0, localDepartments);
+  const productList = useCatalogRequest('/api/products', parseProducts, 0, localProducts);
   const departments = categories.data ?? [];
   const categoryNames = new Map(departments.map(({ id, name }) => [id, name]));
   const products = (productList.data ?? []).map((product) => displayProduct(product, categoryNames));

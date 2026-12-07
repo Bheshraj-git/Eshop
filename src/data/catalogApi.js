@@ -41,7 +41,7 @@ export function displayProduct(product, categoryNames) {
   };
 }
 
-export function useCatalogRequest(path, parse, delay = 0) {
+export function useCatalogRequest(path, parse, delay = 0, fallback = null) {
   const [result, setResult] = useState(null);
   const [attempt, retry] = useReducer((value) => value + 1, 0);
 
@@ -53,11 +53,21 @@ export function useCatalogRequest(path, parse, delay = 0) {
       let outcome;
       try {
         const response = await fetch(path, { signal, headers: { Accept: 'application/json' } });
-        outcome = response.ok
-          ? { status: 'ready', data: parse(await response.json()) }
-          : { status: 'error', code: response.status };
+        if (response.ok) {
+          outcome = { status: 'ready', data: parse(await response.json()) };
+        } else if (fallback && response.status >= 500) {
+          const data = typeof fallback === 'function' ? fallback() : fallback;
+          outcome = data ? { status: 'ready', data, isLocalFallback: true } : { status: 'error', code: response.status };
+        } else {
+          outcome = { status: 'error', code: response.status };
+        }
       } catch {
-        outcome = { status: 'error' };
+        if (fallback) {
+          const data = typeof fallback === 'function' ? fallback() : fallback;
+          outcome = data ? { status: 'ready', data, isLocalFallback: true } : { status: 'error' };
+        } else {
+          outcome = { status: 'error' };
+        }
       }
       if (!signal.aborted) setResult({ ...outcome, path, attempt });
     }, delay);

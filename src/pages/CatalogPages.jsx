@@ -11,9 +11,24 @@ import {
   SaveButton,
 } from '../components/CatalogUI.jsx';
 import { displayProduct, parseProduct, parseProducts, useCatalogRequest } from '../data/catalogApi.js';
+import { sampleProducts as localProducts } from '../../shared/catalog.js';
 import { MAX_QUANTITY } from '../useShop.js';
 
 const sortOptions = new Set(['newest', 'price-low', 'price-high', 'rating', 'name']);
+
+function filterLocalProducts({ category, q, minPrice, maxPrice, sort }) {
+  let list = [...localProducts];
+  if (category) list = list.filter((item) => item.categoryId === category);
+  const term = q.trim().toLowerCase();
+  if (term) list = list.filter((item) => item.name.toLowerCase().includes(term));
+  if (minPrice > 0) list = list.filter((item) => item.price >= minPrice);
+  if (Number.isFinite(maxPrice)) list = list.filter((item) => item.price <= maxPrice);
+  if (sort === 'price-low') list.sort((a, b) => a.price - b.price);
+  else if (sort === 'price-high') list.sort((a, b) => b.price - a.price);
+  else if (sort === 'rating') list.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+  else if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+  return list;
+}
 
 export function CatalogPage({ shop, catalog }) {
   const [params, setParams] = useSearchParams();
@@ -33,7 +48,12 @@ export function CatalogPage({ shop, catalog }) {
     if (value) filters.set(key, value);
   }
   const filterPath = !invalidPrice && filters.size ? `/api/products?${filters}` : null;
-  const filtered = useCatalogRequest(filterPath, parseProducts, 180);
+  const filtered = useCatalogRequest(
+    filterPath,
+    parseProducts,
+    180,
+    () => filterLocalProducts({ category, q: query, minPrice, maxPrice, sort }),
+  );
   const productRequest = filterPath ? filtered : productList;
   const matches = filterPath ? (filtered.data ?? []).map((product) => displayProduct(product, categoryNames)) : products;
 
@@ -198,7 +218,12 @@ export function CategoriesPage({ catalog }) {
 
 export function ProductPage({ shop, catalog }) {
   const { id } = useParams();
-  const request = useCatalogRequest(`/api/products/${encodeURIComponent(id)}`, parseProduct);
+  const request = useCatalogRequest(
+    `/api/products/${encodeURIComponent(id)}`,
+    parseProduct,
+    0,
+    () => localProducts.find((item) => item.id === id) || null,
+  );
   const missing = request.code === 404 || request.code === 400;
   const title = request.data?.name ?? (missing ? 'Product unavailable' : 'Product details');
 
