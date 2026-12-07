@@ -50,6 +50,18 @@ Empty lists return HTTP 200 with `[]`. Invalid product IDs or filters return HTT
 - `server/index.js` starts the Express API. `server/app.js` defines the health endpoint and centralized JSON error responses. The catalog uses `server/routes/catalog.js`, `server/controllers/catalog.js`, and `server/models/catalog.js`. The seed command reads fixture data from `shared/catalog.js`.
 - React Router runs the routes in `src/App.jsx`. Vite serves direct routes in development and preview. The production host needs to forward `/api/*` to Express and serve `index.html` for storefront page URLs.
 
+### Automated Tests & Production Deployment
+
+Run the unit and API test suite:
+
+```powershell
+npm test
+```
+
+For production hosting:
+1. **Backend (Render / Railway / Fly.io)**: Deploy the Node.js server (`npm run server`) with `HOST=0.0.0.0`, `NODE_ENV=production`, `MONGODB_URI`, and `PORT` configured in the host environment. Run `npm run seed:catalog` once against the production database.
+2. **Frontend (Vercel)**: `vercel.json` configures the SPA fallback to `/index.html`. Before deploying, add a `/api/:path*` rewrite in `vercel.json` before the catch-all rule pointing to your deployed Express API origin so same-origin `/api` requests and session cookies work seamlessly.
+
 ### Git workflow
 
 Use local `main` as the integration branch. Review each day's files and commit messages before creating focused commits. Use `storefront-publish` for approved application changes to the personal repository. Keep the project notes under `docs/` in the local workspace.
