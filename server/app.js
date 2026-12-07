@@ -9,6 +9,7 @@ import ordersRouter from './routes/orders.js';
 export default function createApp(checkDatabase) {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '16kb' }));
 
   app.get('/api/health', async (_request, response) => {

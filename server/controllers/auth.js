@@ -65,7 +65,7 @@ function cookieOptions(includeMaxAge) {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
-    secure: process.env.NODE_ENV === 'production',
+    secure: process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== 'false',
     ...(includeMaxAge ? { maxAge: SESSION_TTL_MS } : {}),
   };
 }
