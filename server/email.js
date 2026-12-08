@@ -18,6 +18,20 @@ function emailContent(name, code) {
   };
 }
 
+async function sendViaWebhook(webhookUrl, to, name, code) {
+  const { subject, text, html } = emailContent(name, code);
+  const secret = process.env.EMAIL_WEBHOOK_SECRET?.trim() || '';
+  const response = await fetch(webhookUrl, {
+    method: 'POST',
+    signal: AbortSignal.timeout(15000),
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ secret, to, subject, text, html }),
+  });
+  if (!response.ok) {
+    throw new HttpError(503, 'Unable to send verification email via webhook.');
+  }
+}
+
 async function sendViaResend(apiKey, to, name, code) {
   const from = process.env.SMTP_FROM?.trim() || 'E-Shop <onboarding@resend.dev>';
   const { subject, text, html } = emailContent(name, code);
@@ -87,6 +101,11 @@ function createSmtpTransport() {
 }
 
 export async function sendVerificationEmail(to, name, code) {
+  const webhookUrl = process.env.EMAIL_WEBHOOK_URL?.trim();
+  if (webhookUrl) {
+    return sendViaWebhook(webhookUrl, to, name, code);
+  }
+
   const resendKey = process.env.RESEND_API_KEY?.trim();
   if (resendKey) {
     return sendViaResend(resendKey, to, name, code);
