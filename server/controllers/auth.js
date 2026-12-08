@@ -1,13 +1,17 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
+import { sendVerificationEmail } from '../email.js';
 import HttpError from '../httpError.js';
-import { Session, User } from '../models/auth.js';
+import { Session, User, VerificationCode } from '../models/auth.js';
 
 const SESSION_COOKIE = 'eshop_session';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const CODE_TTL_MS = 10 * 60 * 1000;
+const MAX_CODE_ATTEMPTS = 5;
 const SALT_ROUNDS = 12;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CODE_PATTERN = /^\d{6}$/;
 const { MongoNetworkError, MongoOperationTimeoutError, MongoServerSelectionError } = mongoose.mongo;
 
 function isTransientMongoError(error) {
@@ -44,6 +48,10 @@ function toUser(user) {
 
 function hashToken(token) {
   return createHash('sha256').update(token).digest('hex');
+}
+
+function hashVerificationCode(email, code) {
+  return createHash('sha256').update(`${email}:${code}`).digest('hex');
 }
 
 function parseCookies(header) {
@@ -92,6 +100,19 @@ async function createSession(userId, response) {
   response.cookie(SESSION_COOKIE, token, cookieOptions(true));
 }
 
+async function issueVerificationCode(email, name) {
+  const code = String(randomInt(100000, 1000000));
+  const expiresAt = new Date(Date.now() + CODE_TTL_MS);
+
+  await runDb(() => VerificationCode.findOneAndUpdate(
+    { email },
+    { $set: { email, codeHash: hashVerificationCode(email, code), attempts: 0, expiresAt } },
+    { upsert: true, new: true },
+  ));
+
+  await sendVerificationEmail(email, name, code);
+}
+
 export async function register(request, response) {
   requireJson(request);
   const { email, password } = readCredentials(request.body);
@@ -111,24 +132,91 @@ export async function register(request, response) {
     throw new HttpError(400, 'Enter the same password in both fields.');
   }
 
-  const existing = await runDb(() => User.findOne({ email }).select('_id').lean().setOptions({ timeoutMS: 2000 }));
-  if (existing) {
+  const existing = await runDb(() => User.findOne({ email }).select('_id emailVerified').lean().setOptions({ timeoutMS: 2000 }));
+  if (existing && existing.emailVerified !== false) {
     throw new HttpError(409, 'An account with this email already exists.');
   }
 
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-  let user;
-  try {
-    user = await runDb(() => User.create({ name, email, passwordHash }));
-  } catch (error) {
-    if (error?.code === 11000) {
-      throw new HttpError(409, 'An account with this email already exists.');
+  if (existing) {
+    await runDb(() => User.updateOne({ _id: existing._id }, { $set: { name, passwordHash, emailVerified: false } }));
+  } else {
+    try {
+      await runDb(() => User.create({ name, email, passwordHash, emailVerified: false }));
+    } catch (error) {
+      if (error?.code === 11000) {
+        throw new HttpError(409, 'An account with this email already exists.');
+      }
+      throw error;
     }
-    throw error;
   }
 
+  await issueVerificationCode(email, name);
+  response.status(201).json({
+    requiresVerification: true,
+    email,
+    message: 'We sent a 6-digit verification code to your email.',
+  });
+}
+
+export async function verifyEmail(request, response) {
+  requireJson(request);
+  const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
+  const code = typeof request.body?.code === 'string' ? request.body.code.trim() : '';
+
+  if (!email || email.length > 254 || !EMAIL_PATTERN.test(email)) {
+    throw new HttpError(400, 'Enter a valid email address.');
+  }
+  if (!CODE_PATTERN.test(code)) {
+    throw new HttpError(400, 'Enter the 6-digit verification code.');
+  }
+
+  const record = await runDb(() => VerificationCode.findOne({
+    email,
+    expiresAt: { $gt: new Date() },
+  }).lean().setOptions({ timeoutMS: 2000 }));
+
+  if (!record) {
+    throw new HttpError(400, 'Verification code expired or not found. Request a new code.');
+  }
+  if (record.attempts >= MAX_CODE_ATTEMPTS) {
+    throw new HttpError(429, 'Too many invalid attempts. Request a new verification code.');
+  }
+
+  if (hashVerificationCode(email, code) !== record.codeHash) {
+    await runDb(() => VerificationCode.updateOne({ _id: record._id }, { $inc: { attempts: 1 } }));
+    throw new HttpError(400, 'Invalid verification code.');
+  }
+
+  const user = await runDb(() => User.findOneAndUpdate(
+    { email },
+    { $set: { emailVerified: true } },
+    { new: true },
+  ).lean().setOptions({ timeoutMS: 2000 }));
+
+  if (!user) {
+    throw new HttpError(404, 'Account not found.');
+  }
+
+  await runDb(() => VerificationCode.deleteOne({ _id: record._id }));
   await createSession(user._id, response);
-  response.status(201).json({ user: toUser(user) });
+  response.json({ user: toUser(user) });
+}
+
+export async function resendVerificationCode(request, response) {
+  requireJson(request);
+  const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
+  if (!email || email.length > 254 || !EMAIL_PATTERN.test(email)) {
+    throw new HttpError(400, 'Enter a valid email address.');
+  }
+
+  const user = await runDb(() => User.findOne({ email }).select('name emailVerified').lean().setOptions({ timeoutMS: 2000 }));
+  if (!user || user.emailVerified !== false) {
+    throw new HttpError(400, 'No pending verification found for this email.');
+  }
+
+  await issueVerificationCode(email, user.name);
+  response.json({ ok: true, message: 'A new 6-digit verification code has been sent.' });
 }
 
 export async function login(request, response) {
@@ -147,6 +235,10 @@ export async function login(request, response) {
   const valid = await bcrypt.compare(password, user.passwordHash);
   if (!valid) {
     throw new HttpError(401, 'Invalid email or password.');
+  }
+
+  if (user.emailVerified === false) {
+    throw new HttpError(403, 'Please verify your email address before signing in.');
   }
 
   await createSession(user._id, response);

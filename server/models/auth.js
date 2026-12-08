@@ -15,6 +15,7 @@ const userSchema = new mongoose.Schema({
   },
   passwordHash: { type: String, required: true },
   role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
+  emailVerified: { type: Boolean, default: false },
 }, { ...schemaOptions, timestamps: true });
 
 const sessionSchema = new mongoose.Schema({
@@ -23,5 +24,21 @@ const sessionSchema = new mongoose.Schema({
   expiresAt: { type: Date, required: true, index: { expires: 0 } },
 }, schemaOptions);
 
+const verificationCodeSchema = new mongoose.Schema({
+  email: {
+    type: String,
+    required: true,
+    trim: true,
+    lowercase: true,
+    maxlength: 254,
+    unique: true,
+    index: true,
+  },
+  codeHash: { type: String, required: true },
+  attempts: { type: Number, default: 0, min: 0 },
+  expiresAt: { type: Date, required: true, index: { expires: 0 } },
+}, schemaOptions);
+
 export const User = mongoose.model('User', userSchema);
 export const Session = mongoose.model('Session', sessionSchema);
+export const VerificationCode = mongoose.model('VerificationCode', verificationCodeSchema);
