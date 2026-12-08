@@ -71,6 +71,9 @@ test('auth endpoints validate registration and login inputs', async () => {
   assert.equal((await post('/api/auth/register', { name: 'Ada', email: 'ada@example.com', password: '123' })).status, 400);
   assert.equal((await post('/api/auth/register', { name: 'Ada', email: 'ada@example.com', password: 'password123', confirmation: 'mismatch123' })).status, 400);
   assert.equal((await post('/api/auth/login', { email: 'bad', password: '' })).status, 400);
+  assert.equal((await post('/api/auth/verify-email', { email: 'bad', code: '123456' })).status, 400);
+  assert.equal((await post('/api/auth/verify-email', { email: 'ada@example.com', code: '12ab' })).status, 400);
+  assert.equal((await post('/api/auth/resend-code', { email: 'bad' })).status, 400);
 });
 
 test('private user, order, and admin endpoints require authentication', async () => {
