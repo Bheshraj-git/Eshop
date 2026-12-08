@@ -34,7 +34,9 @@ async function postJson(path, body, fallbackError) {
   }
 
   if (!response.ok) {
-    throw new Error(await readErrorMessage(response, fallbackError));
+    const error = new Error(await readErrorMessage(response, fallbackError));
+    error.status = response.status;
+    throw error;
   }
 
   return response.json();
@@ -55,12 +57,28 @@ export async function fetchCurrentUser(signal) {
 }
 
 export async function registerAccount({ name, email, password, confirmation }) {
-  const payload = await postJson(
+  return postJson(
     '/api/auth/register',
     { name, email, password, confirmation },
     'Unable to create your account.',
   );
+}
+
+export async function verifyEmailCode({ email, code }) {
+  const payload = await postJson(
+    '/api/auth/verify-email',
+    { email, code },
+    'Unable to verify your email.',
+  );
   return parseUser(payload);
+}
+
+export async function resendVerificationCode({ email }) {
+  return postJson(
+    '/api/auth/resend-code',
+    { email },
+    'Unable to resend verification code.',
+  );
 }
 
 export async function loginAccount({ email, password }) {

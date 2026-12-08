@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { fetchCurrentUser, loginAccount, logoutAccount, registerAccount } from './data/authApi.js';
+import {
+  fetchCurrentUser,
+  loginAccount,
+  logoutAccount,
+  registerAccount,
+  resendVerificationCode,
+  verifyEmailCode,
+} from './data/authApi.js';
 
 export default function useAuth() {
   const [user, setUser] = useState(null);
@@ -31,11 +38,25 @@ export default function useAuth() {
   }
 
   async function register(details) {
-    const createdUser = await registerAccount(details);
-    setUser(createdUser);
+    const result = await registerAccount(details);
+    if (result?.user) {
+      setUser(result.user);
+      setStatus('ready');
+      setNotice(`Account created. Signed in as ${result.user.name}.`);
+    }
+    return result;
+  }
+
+  async function verifyEmail(details) {
+    const verifiedUser = await verifyEmailCode(details);
+    setUser(verifiedUser);
     setStatus('ready');
-    setNotice(`Account created. Signed in as ${createdUser.name}.`);
-    return createdUser;
+    setNotice(`Email verified. Signed in as ${verifiedUser.name}.`);
+    return verifiedUser;
+  }
+
+  async function resendCode(email) {
+    return resendVerificationCode({ email });
   }
 
   async function signOut() {
@@ -50,5 +71,5 @@ export default function useAuth() {
     setNotice('Profile updated.');
   }
 
-  return { user, status, notice, signIn, register, signOut, updateUser };
+  return { user, status, notice, signIn, register, verifyEmail, resendCode, signOut, updateUser };
 }
