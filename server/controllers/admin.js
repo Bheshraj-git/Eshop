@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import HttpError from '../httpError.js';
-import { User } from '../models/auth.js';
+import { User, Session } from '../models/auth.js';
 import { Category, isCatalogId, Product } from '../models/catalog.js';
 import { Order } from '../models/order.js';
 import { toOrder } from './orders.js';
@@ -125,5 +125,71 @@ export async function deleteAdminProduct(request, response) {
   if (!isCatalogId(id)) throw new HttpError(400, 'Invalid product ID.');
   const deleted = await runDb(() => Product.findByIdAndDelete(id).lean());
   if (!deleted) throw new HttpError(404, 'Product not found.');
+  response.json({ ok: true });
+}
+
+export async function createAdminCategory(request, response) {
+  if (!request.is('application/json')) throw new HttpError(415, 'Content-Type must be application/json.');
+  const body = request.body ?? {};
+  const id = typeof body.id === 'string' ? body.id.trim().toLowerCase() : '';
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  const description = typeof body.description === 'string' ? body.description.trim() : '';
+  const image = typeof body.image === 'string' && body.image.trim() ? body.image.trim() : undefined;
+
+  if (!isCatalogId(id)) throw new HttpError(400, 'Invalid category ID (use lowercase letters, numbers, hyphens).');
+  if (!name || !description) throw new HttpError(400, 'Complete category name and description.');
+
+  try {
+    const created = await runDb(() => Category.create({ _id: id, name, description, ...(image ? { image } : {}) }));
+    response.status(201).json({ category: { id: created._id, name: created.name, description: created.description } });
+  } catch (error) {
+    if (error?.code === 11000) throw new HttpError(409, 'A category with this ID already exists.');
+    throw error;
+  }
+}
+
+export async function deleteAdminCategory(request, response) {
+  const { id } = request.params;
+  if (!isCatalogId(id)) throw new HttpError(400, 'Invalid category ID.');
+  const inUse = await runDb(() => Product.exists({ categoryId: id }));
+  if (inUse) throw new HttpError(400, 'Remove or reassign products in this category first.');
+  const deleted = await runDb(() => Category.findByIdAndDelete(id).lean());
+  if (!deleted) throw new HttpError(404, 'Category not found.');
+  response.json({ ok: true });
+}
+
+export async function updateAdminUserRole(request, response) {
+  if (!request.is('application/json')) throw new HttpError(415, 'Content-Type must be application/json.');
+  const { id } = request.params;
+  const role = request.body?.role;
+  if (!mongoose.isValidObjectId(id)) throw new HttpError(400, 'Invalid user ID.');
+  if (role !== 'customer' && role !== 'admin') throw new HttpError(400, 'Role must be customer or admin.');
+  if (id === request.user.id) throw new HttpError(400, 'You cannot change your own admin role.');
+
+  const updated = await runDb(() => User.findByIdAndUpdate(
+    id,
+    { $set: { role } },
+    { new: true },
+  ).select('_id name email role createdAt').lean().setOptions({ timeoutMS: 2000 }));
+  if (!updated) throw new HttpError(404, 'User not found.');
+  response.json({
+    user: {
+      id: String(updated._id),
+      name: updated.name,
+      email: updated.email,
+      role: updated.role,
+      createdAt: updated.createdAt,
+    },
+  });
+}
+
+export async function deleteAdminUser(request, response) {
+  const { id } = request.params;
+  if (!mongoose.isValidObjectId(id)) throw new HttpError(400, 'Invalid user ID.');
+  if (id === request.user.id) throw new HttpError(400, 'You cannot delete your own account.');
+
+  const deleted = await runDb(() => User.findByIdAndDelete(id).lean());
+  if (!deleted) throw new HttpError(404, 'User not found.');
+  await runDb(() => Session.deleteMany({ userId: id }));
   response.json({ ok: true });
 }
