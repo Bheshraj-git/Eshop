@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
-import { sendVerificationEmail } from '../email.js';
+import { sendPasswordResetEmail, sendVerificationEmail } from '../email.js';
 import HttpError from '../httpError.js';
 import { Session, User, VerificationCode } from '../models/auth.js';
 
@@ -100,17 +100,21 @@ async function createSession(userId, response) {
   response.cookie(SESSION_COOKIE, token, cookieOptions(true));
 }
 
-async function issueVerificationCode(email, name) {
+async function issueCode(email, name, purpose) {
   const code = String(randomInt(100000, 1000000));
   const expiresAt = new Date(Date.now() + CODE_TTL_MS);
 
   await runDb(() => VerificationCode.findOneAndUpdate(
-    { email },
-    { $set: { email, codeHash: hashVerificationCode(email, code), attempts: 0, expiresAt } },
+    { email, purpose },
+    { $set: { email, purpose, codeHash: hashVerificationCode(email, code), attempts: 0, expiresAt } },
     { upsert: true, new: true },
   ));
 
-  await sendVerificationEmail(email, name, code);
+  if (purpose === 'reset') {
+    await sendPasswordResetEmail(email, name, code);
+  } else {
+    await sendVerificationEmail(email, name, code);
+  }
 }
 
 export async function register(request, response) {
@@ -151,7 +155,7 @@ export async function register(request, response) {
     }
   }
 
-  await issueVerificationCode(email, name);
+  await issueCode(email, name, 'verify');
   response.status(201).json({
     requiresVerification: true,
     email,
@@ -173,6 +177,7 @@ export async function verifyEmail(request, response) {
 
   const record = await runDb(() => VerificationCode.findOne({
     email,
+    purpose: 'verify',
     expiresAt: { $gt: new Date() },
   }).lean().setOptions({ timeoutMS: 2000 }));
 
@@ -215,8 +220,83 @@ export async function resendVerificationCode(request, response) {
     throw new HttpError(400, 'No pending verification found for this email.');
   }
 
-  await issueVerificationCode(email, user.name);
+  await issueCode(email, user.name, 'verify');
   response.json({ ok: true, message: 'A new 6-digit verification code has been sent.' });
+}
+
+export async function forgotPassword(request, response) {
+  requireJson(request);
+  const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
+  if (!email || email.length > 254 || !EMAIL_PATTERN.test(email)) {
+    throw new HttpError(400, 'Enter a valid email address.');
+  }
+
+  const user = await runDb(() => User.findOne({ email }).select('name').lean().setOptions({ timeoutMS: 2000 }));
+  if (user) {
+    await issueCode(email, user.name, 'reset');
+  }
+
+  response.json({
+    ok: true,
+    message: 'If an account exists for that email, a 6-digit password reset code has been sent.',
+  });
+}
+
+export async function resetPassword(request, response) {
+  requireJson(request);
+  const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
+  const code = typeof request.body?.code === 'string' ? request.body.code.trim() : '';
+  const password = typeof request.body?.password === 'string' ? request.body.password : '';
+  const confirmation = request.body?.confirmation;
+
+  if (!email || email.length > 254 || !EMAIL_PATTERN.test(email)) {
+    throw new HttpError(400, 'Enter a valid email address.');
+  }
+  if (!CODE_PATTERN.test(code)) {
+    throw new HttpError(400, 'Enter the 6-digit reset code.');
+  }
+  if (password.length < 8 || password.length > 128) {
+    throw new HttpError(400, 'Password must be between 8 and 128 characters.');
+  }
+  if (confirmation !== undefined && confirmation !== password) {
+    throw new HttpError(400, 'Enter the same password in both fields.');
+  }
+
+  const record = await runDb(() => VerificationCode.findOne({
+    email,
+    purpose: 'reset',
+    expiresAt: { $gt: new Date() },
+  }).lean().setOptions({ timeoutMS: 2000 }));
+
+  if (!record) {
+    throw new HttpError(400, 'Reset code expired or not found. Request a new code.');
+  }
+  if (record.attempts >= MAX_CODE_ATTEMPTS) {
+    throw new HttpError(429, 'Too many invalid attempts. Request a new reset code.');
+  }
+
+  if (hashVerificationCode(email, code) !== record.codeHash) {
+    await runDb(() => VerificationCode.updateOne({ _id: record._id }, { $inc: { attempts: 1 } }));
+    throw new HttpError(400, 'Invalid reset code.');
+  }
+
+  const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+  const user = await runDb(() => User.findOneAndUpdate(
+    { email },
+    { $set: { passwordHash, emailVerified: true } },
+    { new: true },
+  ).lean().setOptions({ timeoutMS: 2000 }));
+
+  if (!user) {
+    throw new HttpError(404, 'Account not found.');
+  }
+
+  await runDb(() => Promise.all([
+    VerificationCode.deleteOne({ _id: record._id }),
+    Session.deleteMany({ userId: user._id }),
+  ]));
+
+  response.json({ ok: true, message: 'Password updated. You can now sign in.' });
 }
 
 export async function login(request, response) {

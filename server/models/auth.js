@@ -31,13 +31,14 @@ const verificationCodeSchema = new mongoose.Schema({
     trim: true,
     lowercase: true,
     maxlength: 254,
-    unique: true,
-    index: true,
   },
+  purpose: { type: String, enum: ['verify', 'reset'], default: 'verify' },
   codeHash: { type: String, required: true },
   attempts: { type: Number, default: 0, min: 0 },
   expiresAt: { type: Date, required: true, index: { expires: 0 } },
 }, schemaOptions);
+
+verificationCodeSchema.index({ email: 1, purpose: 1 }, { unique: true });
 
 export const User = mongoose.model('User', userSchema);
 export const Session = mongoose.model('Session', sessionSchema);
