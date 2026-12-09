@@ -74,6 +74,10 @@ test('auth endpoints validate registration and login inputs', async () => {
   assert.equal((await post('/api/auth/verify-email', { email: 'bad', code: '123456' })).status, 400);
   assert.equal((await post('/api/auth/verify-email', { email: 'ada@example.com', code: '12ab' })).status, 400);
   assert.equal((await post('/api/auth/resend-code', { email: 'bad' })).status, 400);
+  assert.equal((await post('/api/auth/forgot-password', { email: 'bad' })).status, 400);
+  assert.equal((await post('/api/auth/reset-password', { email: 'bad', code: '123456', password: 'Password123!' })).status, 400);
+  assert.equal((await post('/api/auth/reset-password', { email: 'ada@example.com', code: '123', password: 'Password123!' })).status, 400);
+  assert.equal((await post('/api/auth/reset-password', { email: 'ada@example.com', code: '123456', password: 'short' })).status, 400);
 });
 
 test('private user, order, and admin endpoints require authentication', async () => {
@@ -84,6 +88,8 @@ test('private user, order, and admin endpoints require authentication', async ()
   assert.equal((await requestJson('/api/admin/overview')).status, 401);
   assert.equal((await requestJson('/api/admin/orders')).status, 401);
   assert.equal((await requestJson('/api/admin/users')).status, 401);
+  assert.equal((await requestJson('/api/admin/users/123', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{"role":"admin"}' })).status, 401);
+  assert.equal((await requestJson('/api/admin/categories', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).status, 401);
 });
 
 test('catalog endpoints validate filters and return 503 when database is down', async () => {
