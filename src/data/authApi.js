@@ -93,3 +93,19 @@ export async function loginAccount({ email, password }) {
 export async function logoutAccount() {
   await postJson('/api/auth/logout', {}, 'Unable to sign out.');
 }
+
+export async function requestPasswordReset({ email }) {
+  return postJson(
+    '/api/auth/forgot-password',
+    { email },
+    'Unable to request password reset.',
+  );
+}
+
+export async function resetUserPassword({ email, code, password, confirmation }) {
+  return postJson(
+    '/api/auth/reset-password',
+    { email, code, password, confirmation },
+    'Unable to reset password.',
+  );
+}

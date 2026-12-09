@@ -4,8 +4,8 @@ import StorefrontLayout from './components/StorefrontLayout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import { CatalogPage, CategoriesPage, MissingPage, ProductPage } from './pages/CatalogPages.jsx';
 import { CartPage, CheckoutPage, WishlistPage } from './pages/ShoppingPages.jsx';
-import { LoginPage, RegisterPage } from './pages/AuthPages.jsx';
-import PreviewForm, { ContactPage } from './pages/PreviewForms.jsx';
+import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from './pages/AuthPages.jsx';
+import { ContactPage } from './pages/PreviewForms.jsx';
 import { InvoicePage, ProfilePage } from './pages/ProfilePage.jsx';
 import AdminPage from './pages/AdminPages.jsx';
 import { displayProduct, parseCategories, parseProducts, useCatalogRequest } from './data/catalogApi.js';
@@ -36,8 +36,8 @@ export default function App() {
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/login" element={<LoginPage auth={auth} />} />
         <Route path="/register" element={<RegisterPage auth={auth} />} />
-        <Route path="/forgot-password" element={<PreviewForm key="recovery" kind="recovery" />} />
-        <Route path="/reset-password" element={<PreviewForm key="reset" kind="reset" />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/profile" element={<ProfilePage auth={auth} />} />
         <Route path="/invoice/:id" element={<InvoicePage auth={auth} />} />
         <Route path="/admin" element={<AdminPage auth={auth} catalog={catalog} />} />

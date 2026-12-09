@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { requestPasswordReset, resetUserPassword } from '../data/authApi.js';
 
 function SignedInPanel({ title, auth }) {
   const [error, setError] = useState('');
@@ -322,6 +323,191 @@ export function RegisterPage({ auth }) {
             Already have an account? <Link className="text-link" to="/login">Sign in</Link>
           </p>
         </form>
+      </div>
+    </section>
+  );
+}
+
+export function ForgotPasswordPage() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    const trimmed = email.trim();
+    setError('');
+    setPending(true);
+    try {
+      const res = await requestPasswordReset({ email: trimmed });
+      navigate('/reset-password', { state: { email: trimmed, message: res.message } });
+    } catch (err) {
+      setError(err.message || 'Unable to request password reset.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="auth-page">
+      <div className="auth-card fade-up">
+        <h1 style={{ fontSize: '1.8rem', fontWeight: 800, marginBottom: '8px' }}>Forgot Password?</h1>
+        <p>Enter your email and we&apos;ll send you a 6-digit reset code.</p>
+        <form className="stack-lg" onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label className="form-label" htmlFor="forgot-email">Email Address</label>
+            <input
+              id="forgot-email"
+              className="input"
+              type="email"
+              placeholder="Enter your email"
+              autoComplete="email"
+              maxLength={254}
+              value={email}
+              onChange={(e) => { setError(''); setEmail(e.target.value); }}
+              required
+            />
+          </div>
+          {error && <p style={{ color: 'var(--error)', margin: 0, fontSize: '.9rem' }} role="alert">{error}</p>}
+          <button className="btn btn-primary btn-lg" style={{ width: '100%', justifyContent: 'center' }} type="submit" disabled={pending}>
+            {pending ? 'Sending Code...' : 'Send Reset Code'}
+          </button>
+          <div style={{ textAlign: 'center', fontSize: '.9rem' }}>
+            <Link className="text-link" to="/login">Back to log in</Link>
+          </div>
+        </form>
+      </div>
+    </section>
+  );
+}
+
+export function ResetPasswordPage() {
+  const location = useLocation();
+  const [email, setEmail] = useState(location.state?.email || '');
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [status, setStatus] = useState(location.state?.message || '');
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+  const [done, setDone] = useState(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (password !== confirmation) {
+      setError('Enter the same password in both fields.');
+      return;
+    }
+    setError('');
+    setStatus('');
+    setPending(true);
+    try {
+      const res = await resetUserPassword({
+        email: email.trim(),
+        code: code.trim(),
+        password,
+        confirmation,
+      });
+      setStatus(res.message || 'Password updated. You can now sign in.');
+      setDone(true);
+    } catch (err) {
+      setError(err.message || 'Unable to reset password.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="auth-page">
+      <div className="auth-card fade-up">
+        <h1 style={{ fontSize: '1.8rem', fontWeight: 800, marginBottom: '8px' }}>Reset Password</h1>
+        <p>Enter the 6-digit code from your email and choose a new password.</p>
+        {done ? (
+          <div className="stack-lg">
+            <p style={{ color: 'var(--success)', margin: 0 }} role="status">{status}</p>
+            <Link className="btn btn-primary btn-lg" style={{ width: '100%', justifyContent: 'center' }} to="/login">
+              Sign In
+            </Link>
+          </div>
+        ) : (
+          <form className="stack-lg" onSubmit={handleSubmit}>
+            <div className="form-group">
+              <label className="form-label" htmlFor="reset-email">Email Address</label>
+              <input
+                id="reset-email"
+                className="input"
+                type="email"
+                placeholder="Enter your email"
+                autoComplete="email"
+                maxLength={254}
+                value={email}
+                onChange={(e) => { setError(''); setEmail(e.target.value); }}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="reset-code">6-Digit Reset Code</label>
+              <input
+                id="reset-code"
+                className="input"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                placeholder="123456"
+                value={code}
+                onChange={(e) => { setError(''); setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); }}
+                style={{ textAlign: 'center', fontSize: '1.25rem', letterSpacing: '0.3em', fontWeight: 700 }}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="reset-pass">New Password</label>
+              <input
+                id="reset-pass"
+                className="input"
+                type="password"
+                placeholder="Create a new password"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={128}
+                value={password}
+                onChange={(e) => { setError(''); setPassword(e.target.value); }}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="reset-confirm">Confirm Password</label>
+              <input
+                id="reset-confirm"
+                className="input"
+                type="password"
+                placeholder="Confirm new password"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={128}
+                value={confirmation}
+                onChange={(e) => { setError(''); setConfirmation(e.target.value); }}
+                required
+              />
+            </div>
+            {status && <p style={{ color: 'var(--primary-light)', margin: 0, fontSize: '.9rem' }} role="status">{status}</p>}
+            {error && <p style={{ color: 'var(--error)', margin: 0, fontSize: '.9rem' }} role="alert">{error}</p>}
+            <button
+              className="btn btn-primary btn-lg"
+              style={{ width: '100%', justifyContent: 'center' }}
+              type="submit"
+              disabled={pending || code.length !== 6}
+            >
+              {pending ? 'Updating...' : 'Update Password'}
+            </button>
+            <div style={{ textAlign: 'center', fontSize: '.9rem' }}>
+              <Link className="text-link" to="/login">Back to log in</Link>
+            </div>
+          </form>
+        )}
       </div>
     </section>
   );
