@@ -147,6 +147,80 @@ export default function AdminPage({ auth, catalog }) {
     }
   }
 
+  async function handleCreateCategory(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const payload = {
+      id: String(values.get('id') || '').trim(),
+      name: String(values.get('name') || '').trim(),
+      description: String(values.get('description') || '').trim(),
+      image: String(values.get('image') || '').trim(),
+    };
+    setFeedback('');
+    const response = await fetch('/api/admin/categories', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      setFeedback(data?.error?.message || 'Unable to create category.');
+      return;
+    }
+    setFeedback(`Created category ${data.category.name}.`);
+    form.reset();
+    catalog.categories.retry();
+  }
+
+  async function handleDeleteCategory(categoryId, categoryName) {
+    setFeedback('');
+    const response = await fetch(`/api/admin/categories/${encodeURIComponent(categoryId)}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.ok) {
+      setFeedback(`Deleted category ${categoryName}.`);
+      catalog.categories.retry();
+    } else {
+      setFeedback(data?.error?.message || `Could not delete ${categoryName}.`);
+    }
+  }
+
+  async function handleUserRole(userId, role) {
+    setFeedback('');
+    const response = await fetch(`/api/admin/users/${encodeURIComponent(userId)}`, {
+      method: 'PATCH',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role }),
+    });
+    const data = await response.json();
+    if (response.ok && data.user) {
+      setUsers((current) => current.map((u) => (u.id === userId ? data.user : u)));
+      setFeedback(`Updated ${data.user.email} role to ${role}.`);
+    } else {
+      setFeedback(data?.error?.message || 'Unable to update user role.');
+    }
+  }
+
+  async function handleDeleteUser(userId, userEmail) {
+    setFeedback('');
+    const response = await fetch(`/api/admin/users/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.ok) {
+      setUsers((current) => current.filter((u) => u.id !== userId));
+      setFeedback(`Deleted user ${userEmail}.`);
+    } else {
+      setFeedback(data?.error?.message || `Could not delete ${userEmail}.`);
+    }
+  }
+
   return (
     <div className="admin-layout">
       <aside className={sidebarOpen ? 'sidebar open' : 'sidebar'} aria-label="Admin navigation">
@@ -326,25 +400,60 @@ export default function AdminPage({ auth, catalog }) {
         )}
 
         {section === 'categories' && (
-          <div className="card table-wrap fade-in">
-            <table>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                {catalog.departments.map((c) => (
-                  <tr key={c.id}>
-                    <td><code>{c.id}</code></td>
-                    <td style={{ fontWeight: 600 }}>{c.name}</td>
-                    <td style={{ color: 'var(--text-muted)' }}>{c.description}</td>
+          <div className="stack-lg fade-in">
+            <form className="card stack-lg" style={{ padding: '28px' }} onSubmit={handleCreateCategory}>
+              <h2 style={{ fontSize: '1.25rem' }}>Add Category</h2>
+              <div className="two-col-inputs">
+                <div className="form-group">
+                  <label className="form-label" htmlFor="cat-id">Category ID (slug)</label>
+                  <input id="cat-id" className="input" name="id" type="text" placeholder="c5" required />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="cat-name">Name</label>
+                  <input id="cat-name" className="input" name="name" type="text" placeholder="Accessories" required />
+                </div>
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="cat-desc">Description</label>
+                <input id="cat-desc" className="input" name="description" type="text" placeholder="Cables, stands, and hubs" required />
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="cat-img">Image URL (optional)</label>
+                <input id="cat-img" className="input" name="image" type="text" placeholder="https://images.unsplash.com/..." />
+              </div>
+              <button className="btn btn-primary" style={{ alignSelf: 'flex-start' }} type="submit">Add Category</button>
+            </form>
+
+            <div className="card table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {catalog.departments.map((c) => (
+                    <tr key={c.id}>
+                      <td><code>{c.id}</code></td>
+                      <td style={{ fontWeight: 600 }}>{c.name}</td>
+                      <td style={{ color: 'var(--text-muted)' }}>{c.description}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          onClick={() => handleDeleteCategory(c.id, c.name)}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
@@ -392,20 +501,41 @@ export default function AdminPage({ auth, catalog }) {
                   <th>Name</th>
                   <th>Email</th>
                   <th>Role</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => (
-                  <tr key={u.id}>
-                    <td>{u.name}</td>
-                    <td>{u.email}</td>
-                    <td>
-                      <span className={u.role === 'admin' ? 'badge badge-primary' : 'badge badge-success'}>
-                        {u.role}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                {users.map((u) => {
+                  const isSelf = u.id === auth.user.id;
+                  return (
+                    <tr key={u.id}>
+                      <td>{u.name}</td>
+                      <td>{u.email}</td>
+                      <td>
+                        <select
+                          className="select"
+                          style={{ padding: '6px 10px', width: 'auto' }}
+                          value={u.role}
+                          disabled={isSelf}
+                          onChange={(e) => handleUserRole(u.id, e.target.value)}
+                        >
+                          <option value="customer">customer</option>
+                          <option value="admin">admin</option>
+                        </select>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          disabled={isSelf}
+                          onClick={() => handleDeleteUser(u.id, u.email)}
+                        >
+                          {isSelf ? 'Current User' : 'Delete'}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
