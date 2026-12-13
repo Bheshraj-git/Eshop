@@ -33,6 +33,10 @@ function quantityIn(cart, id) {
   return Object.hasOwn(cart, id) ? cart[id] : 0;
 }
 
+/**
+ * Manages persistent guest cart and wishlist state in localStorage,
+ * reconciling saved IDs against the active product catalog.
+ */
 export default function useShop(products) {
   const [state, setState] = useState(loadShop);
   const [notice, setNotice] = useState('');

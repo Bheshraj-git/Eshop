@@ -5,7 +5,7 @@ import HomePage from './pages/HomePage.jsx';
 import { CatalogPage, CategoriesPage, MissingPage, ProductPage } from './pages/CatalogPages.jsx';
 import { CartPage, CheckoutPage, WishlistPage } from './pages/ShoppingPages.jsx';
 import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from './pages/AuthPages.jsx';
-import { ContactPage } from './pages/PreviewForms.jsx';
+import ContactPage from './pages/ContactPage.jsx';
 import { InvoicePage, ProfilePage } from './pages/ProfilePage.jsx';
 import AdminPage from './pages/AdminPages.jsx';
 import { displayProduct, parseCategories, parseProducts, useCatalogRequest } from './data/catalogApi.js';

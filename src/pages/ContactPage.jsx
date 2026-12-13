@@ -1,29 +1,9 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router';
 
-const password = { key: 'password', label: 'Password', type: 'password', autocomplete: 'new-password', minLength: 8, placeholder: 'Enter new password' };
-const confirmation = { ...password, key: 'confirmation', label: 'Confirm Password', placeholder: 'Confirm new password' };
-
-const recoveryForms = {
-  recovery: {
-    title: 'Forgot Password?',
-    subtitle: "No worries, we'll send you reset instructions.",
-    action: 'Reset Password',
-    fields: [{ key: 'email', label: 'Email Address', type: 'email', autocomplete: 'email', placeholder: 'Enter your email' }],
-    message: 'Recovery preview complete. Email delivery requires a configured mail provider.',
-    links: [['/login', 'Back to log in']],
-  },
-  reset: {
-    title: 'Reset Password',
-    subtitle: 'Choose a new password for your account.',
-    action: 'Update Password',
-    fields: [password, confirmation],
-    message: 'Password reset preview complete. Updating a password requires an email reset token.',
-    links: [['/login', 'Back to log in']],
-  },
-};
-
-export function ContactPage() {
+/**
+ * Contact Us page with store contact cards and a persistent message form.
+ */
+export default function ContactPage() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
@@ -121,75 +101,6 @@ export function ContactPage() {
             {error && <p style={{ color: 'var(--error)', fontSize: '.9rem' }} role="alert">{error}</p>}
           </form>
         </div>
-      </div>
-    </section>
-  );
-}
-
-export default function PreviewForm({ kind }) {
-  const { title, subtitle, action, fields, message, links } = recoveryForms[kind];
-  const [notice, setNotice] = useState('');
-  const [mismatch, setMismatch] = useState(false);
-
-  function handleSubmit(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const values = new FormData(form);
-    if (values.has('confirmation') && values.get('password') !== values.get('confirmation')) {
-      setMismatch(true);
-      setNotice('Enter the same password in both fields.');
-      form.elements.namedItem('confirmation').focus();
-      return;
-    }
-    setMismatch(false);
-    setNotice(message);
-    form.reset();
-  }
-
-  return (
-    <section className="auth-page">
-      <div className="auth-card fade-up">
-        <h1 style={{ fontSize: '1.8rem', fontWeight: 800, marginBottom: '8px' }}>{title}</h1>
-        <p>{subtitle}</p>
-        <form className="stack-lg" onSubmit={handleSubmit} onChange={() => {
-          setMismatch(false);
-          setNotice('');
-        }}>
-          {fields.map((field) => (
-            <div className="form-group" key={field.key}>
-              <label className="form-label" htmlFor={`preview-${field.key}`}>{field.label}</label>
-              <input
-                id={`preview-${field.key}`}
-                className="input"
-                name={field.key}
-                type={field.type || 'text'}
-                placeholder={field.placeholder}
-                autoComplete={field.autocomplete}
-                minLength={field.minLength}
-                required
-                aria-invalid={mismatch && field.key === 'confirmation'}
-                aria-describedby={field.key === 'confirmation' && mismatch ? 'preview-status' : undefined}
-              />
-            </div>
-          ))}
-          <button className="btn btn-primary btn-lg" style={{ width: '100%', justifyContent: 'center' }} type="submit">
-            {action}
-          </button>
-          {notice && (
-            <p
-              style={{ color: mismatch ? 'var(--error)' : 'var(--primary-light)', margin: 0, fontSize: '.9rem' }}
-              role="status"
-              id="preview-status"
-            >
-              {notice}
-            </p>
-          )}
-          {links && (
-            <div style={{ textAlign: 'center', fontSize: '.9rem' }}>
-              {links.map(([to, label]) => <Link key={to} className="text-link" to={to}>{label}</Link>)}
-            </div>
-          )}
-        </form>
       </div>
     </section>
   );

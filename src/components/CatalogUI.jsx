@@ -3,13 +3,7 @@ import { Link } from 'react-router';
 import { formatPrice } from '../data/formatPrice.js';
 import { MAX_QUANTITY } from '../useShop.js';
 
-const imageRoot = `${import.meta.env.BASE_URL}images/`;
-const categoryImages = {
-  c1: `${imageRoot}studio-headphones.jpg`,
-  c2: `${imageRoot}slim-smart-watch.jpg`,
-  c3: `${imageRoot}gaming-keyboard.jpg`,
-  c4: `${imageRoot}mesh-office-chair.jpg`,
-};
+const defaultCategoryImage = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&q=80';
 
 export function discountPercent(product) {
   if (!product.previousPrice || product.previousPrice <= product.price) return 0;
@@ -56,9 +50,7 @@ export function CategoryGrid({ departments, onSelect }) {
   return (
     <div className="grid-4">
       {departments.map(({ id, name, description, image }) => {
-        const bgImage = image
-          ? (/^https?:\/\//i.test(image) ? image : `${imageRoot}${image}`)
-          : (categoryImages[id] || `${imageRoot}studio-headphones.jpg`);
+        const bgImage = image || defaultCategoryImage;
         const content = (
           <>
             <img src={bgImage} alt={name} loading="lazy" />

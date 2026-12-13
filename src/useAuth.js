@@ -8,6 +8,10 @@ import {
   verifyEmailCode,
 } from './data/authApi.js';
 
+/**
+ * Manages the authenticated customer/admin session across page reloads
+ * and exposes sign-in, registration, email verification, and sign-out actions.
+ */
 export default function useAuth() {
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState('loading');
