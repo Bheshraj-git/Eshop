@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import mongoose from 'mongoose';
+import { requireJson, runDb } from '../dbOperation.js';
 import { sendPasswordResetEmail, sendVerificationEmail } from '../email.js';
 import HttpError from '../httpError.js';
 import { Session, User, VerificationCode } from '../models/auth.js';
@@ -12,30 +12,6 @@ const MAX_CODE_ATTEMPTS = 5;
 const SALT_ROUNDS = 12;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_PATTERN = /^\d{6}$/;
-const { MongoNetworkError, MongoOperationTimeoutError, MongoServerSelectionError } = mongoose.mongo;
-
-function isTransientMongoError(error) {
-  return mongoose.connection.readyState !== 1
-    || error instanceof MongoNetworkError
-    || error instanceof MongoOperationTimeoutError
-    || error instanceof MongoServerSelectionError;
-}
-
-async function runDb(operation) {
-  if (mongoose.connection.readyState !== 1) {
-    throw new HttpError(503, 'Authentication service temporarily unavailable.');
-  }
-
-  try {
-    return await operation();
-  } catch (error) {
-    if (error instanceof HttpError) throw error;
-    if (isTransientMongoError(error)) {
-      throw new HttpError(503, 'Authentication service temporarily unavailable.');
-    }
-    throw error;
-  }
-}
 
 function toUser(user) {
   return {
@@ -76,12 +52,6 @@ function cookieOptions(includeMaxAge) {
     secure: process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== 'false',
     ...(includeMaxAge ? { maxAge: SESSION_TTL_MS } : {}),
   };
-}
-
-function requireJson(request) {
-  if (!request.is('application/json')) {
-    throw new HttpError(415, 'Content-Type must be application/json.');
-  }
 }
 
 function readCredentials(body) {

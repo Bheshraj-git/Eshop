@@ -1,30 +1,14 @@
-import mongoose from 'mongoose';
+import { requireJson, runDb } from '../dbOperation.js';
 import HttpError from '../httpError.js';
 import { ContactMessage, Subscriber } from '../models/engagement.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const { MongoNetworkError, MongoOperationTimeoutError, MongoServerSelectionError } = mongoose.mongo;
 
-async function runDb(operation) {
-  if (mongoose.connection.readyState !== 1) {
-    throw new HttpError(503, 'Service temporarily unavailable.');
-  }
-  try {
-    return await operation();
-  } catch (error) {
-    if (error instanceof HttpError) throw error;
-    if (mongoose.connection.readyState !== 1 || error instanceof MongoNetworkError
-      || error instanceof MongoOperationTimeoutError || error instanceof MongoServerSelectionError) {
-      throw new HttpError(503, 'Service temporarily unavailable.');
-    }
-    throw error;
-  }
-}
-
+/**
+ * Persists a customer inquiry submitted from the Contact Us form.
+ */
 export async function submitContact(request, response) {
-  if (!request.is('application/json')) {
-    throw new HttpError(415, 'Content-Type must be application/json.');
-  }
+  requireJson(request);
   const name = typeof request.body?.name === 'string' ? request.body.name.trim() : '';
   const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
   const subject = typeof request.body?.subject === 'string' ? request.body.subject.trim() : '';
@@ -39,10 +23,11 @@ export async function submitContact(request, response) {
   response.status(201).json({ ok: true, message: 'Message received. Our support team will reply soon.' });
 }
 
+/**
+ * Registers an email address for the storefront newsletter (idempotent upsert).
+ */
 export async function subscribeNewsletter(request, response) {
-  if (!request.is('application/json')) {
-    throw new HttpError(415, 'Content-Type must be application/json.');
-  }
+  requireJson(request);
   const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
   if (!email || email.length > 254 || !EMAIL_PATTERN.test(email)) {
     throw new HttpError(400, 'Enter a valid email address.');

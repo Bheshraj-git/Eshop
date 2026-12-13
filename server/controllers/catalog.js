@@ -1,5 +1,5 @@
-import mongoose from 'mongoose';
 import { readPrice } from '../../shared/price.js';
+import { runDb } from '../dbOperation.js';
 import HttpError from '../httpError.js';
 import { Category, isCatalogId, Product } from '../models/catalog.js';
 
@@ -13,29 +13,18 @@ const sortOptions = {
   rating: { rating: -1, _id: 1 },
   name: { name: 1, _id: 1 },
 };
+// Preserve compatibility with earlier slug-based product links.
 const legacyProductIds = {
   'studio-headphones': 'p1',
   'slim-smart-watch': 'p2',
   'gaming-keyboard': 'p3',
   'mesh-office-chair': 'p4',
 };
-const { MongoNetworkError, MongoOperationTimeoutError, MongoServerSelectionError } = mongoose.mongo;
 
-async function readCatalog(query) {
-  if (mongoose.connection.readyState !== 1) {
-    throw new HttpError(503, 'Catalog temporarily unavailable.');
-  }
-
-  try {
-    return await query.lean().setOptions({ timeoutMS: 2000 });
-  } catch (error) {
-    if (mongoose.connection.readyState !== 1 || error instanceof MongoNetworkError
-      || error instanceof MongoOperationTimeoutError || error instanceof MongoServerSelectionError) {
-      throw new HttpError(503, 'Catalog temporarily unavailable.');
-    }
-    throw error;
-  }
-}
+const readCatalog = (query) => runDb(
+  () => query.lean().setOptions({ timeoutMS: 2000 }),
+  'Catalog temporarily unavailable.',
+);
 
 function toProduct({ _id, name, description, categoryId, price, previousPrice, image, rating, reviewCount, stock }) {
   return {

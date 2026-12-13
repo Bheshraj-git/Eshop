@@ -1,26 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
+import { requireJson, runDb } from '../dbOperation.js';
 import HttpError from '../httpError.js';
 import { isCatalogId, Product } from '../models/catalog.js';
 import { Order } from '../models/order.js';
 
-const { MongoNetworkError, MongoOperationTimeoutError, MongoServerSelectionError } = mongoose.mongo;
-
-async function runDb(operation) {
-  if (mongoose.connection.readyState !== 1) {
-    throw new HttpError(503, 'Order service temporarily unavailable.');
-  }
-  try {
-    return await operation();
-  } catch (error) {
-    if (error instanceof HttpError) throw error;
-    if (mongoose.connection.readyState !== 1 || error instanceof MongoNetworkError
-      || error instanceof MongoOperationTimeoutError || error instanceof MongoServerSelectionError) {
-      throw new HttpError(503, 'Order service temporarily unavailable.');
-    }
-    throw error;
-  }
-}
+const runOrderDb = (operation) => runDb(operation, 'Order service temporarily unavailable.');
 
 export function toOrder(order) {
   return {
@@ -56,10 +41,12 @@ function readShipping(raw) {
   return fields;
 }
 
+/**
+ * Creates a customer order using authoritative catalog prices in integer cents
+ * and 20% TVA, ignoring any client-supplied totals.
+ */
 export async function createOrder(request, response) {
-  if (!request.is('application/json')) {
-    throw new HttpError(415, 'Content-Type must be application/json.');
-  }
+  requireJson(request);
 
   const rawItems = request.body?.items;
   if (!Array.isArray(rawItems) || rawItems.length === 0 || rawItems.length > 50) {
@@ -83,7 +70,7 @@ export async function createOrder(request, response) {
   }
 
   const ids = [...requested.keys()];
-  const products = await runDb(() => Product.find({ _id: { $in: ids } }).lean().setOptions({ timeoutMS: 2000 }));
+  const products = await runOrderDb(() => Product.find({ _id: { $in: ids } }).lean().setOptions({ timeoutMS: 2000 }));
   const productMap = new Map(products.map((p) => [p._id, p]));
 
   const items = [];
@@ -110,7 +97,7 @@ export async function createOrder(request, response) {
   const total = subtotal + tax + shippingCost;
   const orderNumber = `ORD-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${randomBytes(3).toString('hex').toUpperCase()}`;
 
-  const order = await runDb(() => Order.create({
+  const order = await runOrderDb(() => Order.create({
     orderNumber,
     userId: request.user.id,
     items,
@@ -127,7 +114,7 @@ export async function createOrder(request, response) {
 }
 
 export async function listMyOrders(request, response) {
-  const orders = await runDb(() => Order.find({ userId: request.user.id })
+  const orders = await runOrderDb(() => Order.find({ userId: request.user.id })
     .sort({ createdAt: -1 })
     .lean()
     .setOptions({ timeoutMS: 2000 }));
@@ -140,7 +127,7 @@ export async function getOrder(request, response) {
     throw new HttpError(400, 'Invalid order ID.');
   }
 
-  const order = await runDb(() => Order.findById(id).lean().setOptions({ timeoutMS: 2000 }));
+  const order = await runOrderDb(() => Order.findById(id).lean().setOptions({ timeoutMS: 2000 }));
   if (!order) {
     throw new HttpError(404, 'Order not found.');
   }

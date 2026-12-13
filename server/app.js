@@ -6,9 +6,14 @@ import catalogRouter from './routes/catalog.js';
 import engagementRouter from './routes/engagement.js';
 import ordersRouter from './routes/orders.js';
 
+/**
+ * Builds the Express API application with health, catalog, auth, order,
+ * engagement, and admin routes plus centralized JSON error handling.
+ */
 export default function createApp(checkDatabase) {
   const app = express();
   app.disable('x-powered-by');
+  // Trust the first reverse-proxy hop (Render/Vercel) for client IP and HTTPS headers.
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '16kb' }));
 
