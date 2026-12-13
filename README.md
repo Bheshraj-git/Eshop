@@ -64,15 +64,6 @@ For production hosting:
 
 ### Git workflow
 
-Use local `main` as the integration branch. Review each day's files and commit messages before creating focused commits. Use `storefront-publish` for approved application changes to the personal repository. Keep the project notes under `docs/` in the local workspace.
+Use local `main` as the integration branch and `storefront-publish` for approved application changes to the personal repository.
 
 Before an approved push, verify both remote histories and inspect the commit range and file list from `storefront-publish`. Publish to each repository's `main` only when the update is a fast-forward or the remote branch does not yet exist. Verify the published hash on each remote. The assigned repository is `origin`; it still needs write access for `Bheshraj-git`.
-
-## Project documentation
-
-- [Development rules](AGENTS.md)
-- [Requirements and assumptions](docs/REQUIREMENTS.md)
-- [17-day development plan](docs/DEVELOPMENT_PLAN.md)
-- [Development progress](docs/PROGRESS.md)
-- [Design reference](docs/DESIGN_REFERENCE.md)
-- [Testing procedures and results](docs/TESTING.md)
